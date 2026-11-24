@@ -1,0 +1,12 @@
+{
+  "name": "dysoncontrol-icons",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Icon asset generation for DysonControl.Windows",
+  "scripts": {
+    "icons": "node generate_icons.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.33.0"
+  }
+}

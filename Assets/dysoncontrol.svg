@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:#2B88D8" />
+      <stop offset="1" style="stop-color:#5B4FC7" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" style="fill:url(#bg)" />
+  <!-- Bladeless loop: an outer ring with the air "flow" arc inside it. -->
+  <path d="M128 40c-38 0-62 26-62 58s24 58 62 58 62-26 62-58-24-58-62-58zm0 22c25 0 40 16 40 36s-15 36-40 36-40-16-40-36 15-36 40-36z" style="fill:#FFFFFF" />
+  <path d="M104 92c4-10 13-16 24-16" style="fill:none;stroke:#FFFFFF;stroke-width:8;stroke-linecap:round;opacity:0.75" />
+  <!-- Pedestal. -->
+  <path d="M114 152h28l6 52h-40z" style="fill:#FFFFFF" />
+  <rect x="88" y="204" width="80" height="16" rx="8" style="fill:#FFFFFF" />
+</svg>

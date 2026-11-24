@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Window x:Class="DysonControl.Windows.Views.TrayMenuWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The notification-area menu as a small WinUI window, like InputMapper's:
+         acrylic, rounded, closes when it loses focus. A Win32 popup could not
+         hold a speed slider or the air quality. -->
+    <Border x:Name="Root" Padding="8" CornerRadius="8" Background="Transparent">
+        <StackPanel Spacing="2">
+
+            <!-- The selected fan: name, connection, air -->
+            <StackPanel x:Name="DevicePanel" Spacing="2" Margin="6,4,6,6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock x:Name="DeviceName" Text="Airloop" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="PowerToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0"
+                                  AutomationProperties.Name="Power" Toggled="Power_Toggled" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Style="{StaticResource ChipStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse x:Name="StatusDot" Width="8" Height="8" />
+                            <TextBlock x:Name="StatusText" Style="{StaticResource ChipTextStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="AirChip" Style="{StaticResource ChipStyle}">
+                        <TextBlock x:Name="AirText" Style="{StaticResource ChipTextStyle}" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Speed, with auto as its own button so it is one tap -->
+            <Grid x:Name="SpeedRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="10,0,6,2">
+                <FontIcon Glyph="&#xEC49;" FontSize="16" VerticalAlignment="Center" />
+                <Slider x:Name="SpeedSlider" Grid.Column="1" Minimum="1" Maximum="10" StepFrequency="1"
+                        SnapsTo="StepValues" VerticalAlignment="Center" AutomationProperties.Name="Fan speed"
+                        ValueChanged="Speed_ValueChanged" />
+                <ToggleButton x:Name="AutoButton" Grid.Column="2" Content="Auto" MinWidth="56"
+                              Click="Auto_Click" AutomationProperties.Name="Auto mode" />
+            </Grid>
+
+            <Button x:Name="OscillationItem" Style="{StaticResource TrayMenuItemStyle}" Click="Oscillation_Click">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE8AB;" FontSize="16" />
+                    <TextBlock Text="Oscillation" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Name="OscillationState" Grid.Column="2" VerticalAlignment="Center"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+
+            <Button x:Name="NightItem" Style="{StaticResource TrayMenuItemStyle}" Click="Night_Click">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE708;" FontSize="16" />
+                    <TextBlock Text="Night mode" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Name="NightState" Grid.Column="2" VerticalAlignment="Center"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+
+            <Border Height="1" Margin="0,6,0,6" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+            <Button x:Name="AutomationsItem" Style="{StaticResource TrayMenuItemStyle}" Click="Automations_Click">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE945;" FontSize="16" />
+                    <TextBlock x:Name="AutomationsText" Text="Pause automations" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AutomationsState" Grid.Column="2" VerticalAlignment="Center"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+
+            <Button Style="{StaticResource TrayMenuItemStyle}" Click="Open_Click">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="16" />
+                    <TextBlock Text="Open Airloop" Grid.Column="1" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+
+            <Button Style="{StaticResource TrayMenuItemStyle}" Click="Exit_Click">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE7E8;" FontSize="16" />
+                    <TextBlock Text="Close Airloop" Grid.Column="1" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>
