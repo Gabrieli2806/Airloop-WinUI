@@ -50,13 +50,13 @@ public static class RuleRows
 
     public static string CloseText(CloseBehavior b) => b switch
     {
-        CloseBehavior.Restore => "back to how it was",
-        CloseBehavior.TurnOff => "turn off",
-        _ => "leave as is",
+        CloseBehavior.Restore => Loc.Get("Rule_CloseRestore"),
+        CloseBehavior.TurnOff => Loc.Get("Rule_CloseTurnOff"),
+        _ => Loc.Get("Rule_CloseLeave"),
     };
 
     public static string DeviceText(string? serial) =>
-        serial is null ? "all devices"
+        serial is null ? Loc.Get("Rule_AllDevices")
             : SettingsService.Instance.Settings.Devices.FirstOrDefault(d => d.Serial == serial)?.Name ?? serial;
 
     public static string Glyph(PcEvent e) => e switch

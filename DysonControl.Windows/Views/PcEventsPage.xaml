@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer Padding="36,24,36,24" VerticalScrollBarVisibility="Auto">
+        <Grid>
         <StackPanel Spacing="12" HorizontalAlignment="Stretch" MaxWidth="900">
 
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
@@ -11,29 +12,27 @@
                     <FontIcon Glyph="&#xE7E8;" Style="{StaticResource PageIconGlyphStyle}" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="PC events" Style="{StaticResource TitleTextBlockStyle}" />
-                    <TextBlock Text="Turn the fan on or off when the PC starts, shuts down, sleeps or locks" TextWrapping="Wrap"
+                    <TextBlock x:Uid="PcEvents_PcEvents" Style="{StaticResource TitleTextBlockStyle}" />
+                    <TextBlock x:Uid="PcEvents_TurnTheFanOn" TextWrapping="Wrap"
                                Style="{StaticResource BodyTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Grid>
 
-            <InfoBar x:Name="StartupBar" IsOpen="False" IsClosable="False" Severity="Informational"
-                     Title="Airloop does not start with Windows"
-                     Message="These rules only run while the app is running in the notification area.">
+            <InfoBar x:Uid="PcEvents_StartupBar" x:Name="StartupBar" IsOpen="False" IsClosable="False" Severity="Informational">
                 <InfoBar.ActionButton>
-                    <Button Content="Start with Windows" Click="EnableStartup_Click" />
+                    <Button x:Uid="PcEvents_StartWithWindows" Click="EnableStartup_Click" />
                 </InfoBar.ActionButton>
             </InfoBar>
 
-            <InfoBar x:Name="PausedBar" IsOpen="False" IsClosable="False" Severity="Warning"
-                     Title="Automations are paused" Message="Nothing on this page runs until they are resumed.">
+            <InfoBar x:Uid="PcEvents_PausedBar" x:Name="PausedBar" IsOpen="False" IsClosable="False" Severity="Warning">
                 <InfoBar.ActionButton>
-                    <Button Content="Resume" Click="Resume_Click" />
+                    <Button x:Uid="PcEvents_Resume" Click="Resume_Click" />
                 </InfoBar.ActionButton>
             </InfoBar>
 
             <StackPanel x:Name="PcEventList" Spacing="8" Margin="0,8,0,0" />
         </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

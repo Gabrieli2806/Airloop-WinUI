@@ -52,12 +52,17 @@ public sealed partial class DevicesPage : Page
             ApplyStatus(c, row.Status, row.Dot);
     });
 
+    private bool _firstBuildDone;
+
     private void BuildList()
     {
         DeviceList.Children.Clear();
         _rows.Clear();
         var connections = DeviceManager.Instance.Connections;
         NoDevicesText.Visibility = connections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Nothing to control yet: open the recommended way to add one, once.
+        if (!_firstBuildDone && connections.Count == 0) AccountExpander.IsExpanded = true;
+        _firstBuildDone = true;
 
         foreach (var connection in connections)
         {

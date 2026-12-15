@@ -15,9 +15,9 @@
         <Company>G2806</Company>
         <Authors>Gabrieli2806</Authors>
         <Description>Controls Dyson fans and purifiers from Windows over the local network</Description>
-        <Version>1.0.12.0</Version>
-        <AssemblyVersion>1.0.12.0</AssemblyVersion>
-        <FileVersion>1.0.12.0</FileVersion>
+        <Version>1.0.13.0</Version>
+        <AssemblyVersion>1.0.13.0</AssemblyVersion>
+        <FileVersion>1.0.13.0</FileVersion>
         <UseRidGraph>true</UseRidGraph>
         <Platforms>x64</Platforms>
         <ApplicationManifest>app.manifest</ApplicationManifest>

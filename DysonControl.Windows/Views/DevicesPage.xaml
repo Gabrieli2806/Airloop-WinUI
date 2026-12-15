@@ -23,16 +23,26 @@
                 <FontIcon Glyph="&#xE772;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Grid.Column="1" Text="YOUR DEVICES" Style="{StaticResource SectionHeaderTextStyle}" />
             </Grid>
-            <TextBlock x:Name="NoDevicesText" Text="None yet. Sign in below, or add one by hand."
+            <TextBlock x:Name="NoDevicesText" Text="None yet. Add one below."
                        Style="{StaticResource SecondaryCaptionStyle}" />
             <StackPanel x:Name="DeviceList" Spacing="8" />
 
-            <!-- Account sign-in -->
+            <!-- Add a device: two ways, both folded until needed -->
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,16,0,4">
-                <FontIcon Glyph="&#xE77B;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Grid.Column="1" Text="ADD FROM YOUR DYSON ACCOUNT" Style="{StaticResource SectionHeaderTextStyle}" />
+                <FontIcon Glyph="&#xE710;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Grid.Column="1" Text="ADD A DEVICE" Style="{StaticResource SectionHeaderTextStyle}" />
             </Grid>
-            <Border Style="{StaticResource CardStyle}">
+            <Expander x:Name="AccountExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander.Header>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="0,10">
+                        <FontIcon Glyph="&#xE77B;" FontSize="18" VerticalAlignment="Center"
+                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="From your Dyson account" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Recommended. Signs in once with an emailed code and adds every device on the account" TextWrapping="Wrap" Style="{StaticResource SecondaryCaptionStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Style="{StaticResource SecondaryCaptionStyle}"
                                Text="Used once to read each device's local password. Your account password is not saved, and the app never needs the cloud again afterwards." />
@@ -60,20 +70,17 @@
                     </StackPanel>
                     <InfoBar x:Name="CloudResult" IsOpen="False" IsClosable="True" />
                 </StackPanel>
-            </Border>
-
-            <!-- Manual -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,16,0,4">
-                <FontIcon Glyph="&#xE70F;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Grid.Column="1" Text="ADD BY HAND" Style="{StaticResource SectionHeaderTextStyle}" />
-            </Grid>
-            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            </Expander>
+            <Expander x:Name="ManualExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                 <Expander.Header>
-                    <StackPanel Padding="0,10">
-                        <TextBlock Text="From the sticker or known credentials" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="For older models with a Wi-Fi sticker, or if you already have the MQTT password from another tool"
-                                   Style="{StaticResource SecondaryCaptionStyle}" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="0,10">
+                        <FontIcon Glyph="&#xE70F;" FontSize="18" VerticalAlignment="Center"
+                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="By hand" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="From the Wi-Fi sticker on older models, or an MQTT password you already have" TextWrapping="Wrap" Style="{StaticResource SecondaryCaptionStyle}" />
+                        </StackPanel>
+                    </Grid>
                 </Expander.Header>
                 <StackPanel Spacing="12">
                     <TextBox x:Name="SsidBox" Header="Wi-Fi name on the sticker (optional)" PlaceholderText="DYSON-AB1-EU-HJA1234A-438"

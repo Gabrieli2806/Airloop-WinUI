@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Automations_Automations.Text" xml:space="preserve"><value>Automatizaciones</value></data>
+  <data name="Automations_ChangeTheFanWhile.Text" xml:space="preserve"><value>Cambia el ventilador mientras una app está abierta y déjalo como estaba cuando se cierre</value></data>
+  <data name="Automations_Automations2.Text" xml:space="preserve"><value>Automatizaciones</value></data>
+  <data name="Automations_ActivityText.Text" xml:space="preserve"><value>Todavía no se ha ejecutado nada</value></data>
+  <data name="Automations_EnabledToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Automatizaciones activadas</value></data>
+  <data name="Automations_WhileAnAppIs.Text" xml:space="preserve"><value>MIENTRAS UNA APP ESTÁ ABIERTA</value></data>
+  <data name="Automations_AddAppButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Agregar app</value></data>
+  <data name="Automations_AddApp.Text" xml:space="preserve"><value>Agregar app</value></data>
+  <data name="Automations_NoRulesText.Text" xml:space="preserve"><value>Todavía no hay apps. Agrega una: cuando se abra, el ventilador cambia, y cuando se cierre, vuelve a como estaba.</value></data>
+  <data name="Control_DeviceNameText.Text" xml:space="preserve"><value>Control</value></data>
+  <data name="Control_DeviceModelText.Text" xml:space="preserve"><value>Tu Dyson, desde la PC</value></data>
+  <data name="Control_NoDysonAddedYet.Text" xml:space="preserve"><value>Todavía no agregaste ningún Dyson</value></data>
+  <data name="Control_SignInWithYour.Text" xml:space="preserve"><value>Inicia sesión una vez con tu cuenta de Dyson para traer tus dispositivos. Después, la app se comunica con ellos directamente por tu Wi-Fi.</value></data>
+  <data name="Control_AddADevice.Content" xml:space="preserve"><value>Agregar un dispositivo</value></data>
+  <data name="Control_StatusAction.Content" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="Control_PowerTitle.Text" xml:space="preserve"><value>Apagado</value></data>
+  <data name="Control_StatusChip.Text" xml:space="preserve"><value>Conectando</value></data>
+  <data name="Control_PowerToggle.OnContent" xml:space="preserve"><value>Encendido</value></data>
+  <data name="Control_PowerToggle.OffContent" xml:space="preserve"><value>Apagado</value></data>
+  <data name="Control_PowerToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Encendido</value></data>
+  <data name="Control_AirflowTabItem.Text" xml:space="preserve"><value>Flujo de aire</value></data>
+  <data name="Control_AirQualityTabItem.Text" xml:space="preserve"><value>Calidad del aire</value></data>
+  <data name="Control_HeatTabItem.Text" xml:space="preserve"><value>Calefacción</value></data>
+  <data name="Control_HumidifyTabItem.Text" xml:space="preserve"><value>Humidificador</value></data>
+  <data name="Control_AutoMode.Text" xml:space="preserve"><value>Modo automático</value></data>
+  <data name="Control_SpeedFollowsTheAir.Text" xml:space="preserve"><value>La velocidad se ajusta a la calidad del aire</value></data>
+  <data name="Control_Speed.Text" xml:space="preserve"><value>Velocidad</value></data>
+  <data name="Control_SpeedSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Velocidad del ventilador</value></data>
+  <data name="Control_Oscillation.Text" xml:space="preserve"><value>Oscilación</value></data>
+  <data name="Control_OscillationDesc.Text" xml:space="preserve"><value>Mueve el flujo de aire por toda la habitación</value></data>
+  <data name="Control_Front.Text" xml:space="preserve"><value>frente</value></data>
+  <data name="Control_BreezeButton.Content" xml:space="preserve"><value>Brisa</value></data>
+  <data name="Control_BreezeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Varía el giro y la velocidad como una brisa natural (solo firmware reciente)</value></data>
+  <data name="Control_Direction.Text" xml:space="preserve"><value>Dirección</value></data>
+  <data name="Control_CenterSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dirección de la oscilación</value></data>
+  <data name="Control_Width.Text" xml:space="preserve"><value>Amplitud</value></data>
+  <data name="Control_WidthSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Amplitud de la oscilación</value></data>
+  <data name="Control_30IsTheNarrowest.Text" xml:space="preserve"><value>30° es el giro más estrecho que acepta el ventilador. Para una dirección fija, desactiva la oscilación: el ventilador se queda donde está. La velocidad de giro la fija el ventilador.</value></data>
+  <data name="Control_FrontAirflow.Text" xml:space="preserve"><value>Flujo de aire frontal</value></data>
+  <data name="Control_OffSendsTheAir.Text" xml:space="preserve"><value>Desactivado, saca el aire por detrás: purifica sin enfriarte</value></data>
+  <data name="Control_NightMode.Text" xml:space="preserve"><value>Modo nocturno</value></data>
+  <data name="Control_DimsTheDisplayAnd.Text" xml:space="preserve"><value>Atenúa la pantalla y mantiene el ventilador silencioso</value></data>
+  <data name="Control_SleepTimer.Text" xml:space="preserve"><value>Temporizador de apagado</value></data>
+  <data name="Control_SleepDesc.Text" xml:space="preserve"><value>Se apaga después de un rato</value></data>
+  <data name="Control_SleepCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Temporizador de apagado</value></data>
+  <data name="Control_Off.Content" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Control_15Min.Content" xml:space="preserve"><value>15 min</value></data>
+  <data name="Control_30Min.Content" xml:space="preserve"><value>30 min</value></data>
+  <data name="Control_1Hour.Content" xml:space="preserve"><value>1 hora</value></data>
+  <data name="Control_2Hours.Content" xml:space="preserve"><value>2 horas</value></data>
+  <data name="Control_4Hours.Content" xml:space="preserve"><value>4 horas</value></data>
+  <data name="Control_8Hours.Content" xml:space="preserve"><value>8 horas</value></data>
+  <data name="Control_Heat.Text" xml:space="preserve"><value>Calefacción</value></data>
+  <data name="Control_HeatsUntilTheRoom.Text" xml:space="preserve"><value>Calienta hasta que la habitación llega a la temperatura deseada</value></data>
+  <data name="Control_HeatTarget.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Temperatura deseada en grados Celsius</value></data>
+  <data name="Control_Humidify.Text" xml:space="preserve"><value>Humidificar</value></data>
+  <data name="Control_AutoHumidity.Text" xml:space="preserve"><value>Humedad automática</value></data>
+  <data name="Control_PicksTheTargetFrom.Text" xml:space="preserve"><value>Elige el objetivo según la temperatura de la habitación</value></data>
+  <data name="Control_TargetHumidity.Text" xml:space="preserve"><value>Humedad deseada</value></data>
+  <data name="Control_HumidityTargetCombo.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Humedad deseada</value></data>
+  <data name="Control_AirSummary.Text" xml:space="preserve"><value>Esperando datos de los sensores…</value></data>
+  <data name="Control_ContinuousMonitoring.Text" xml:space="preserve"><value>Monitoreo continuo</value></data>
+  <data name="Control_KeepMeasuringWhileThe.Text" xml:space="preserve"><value>Sigue midiendo aunque el ventilador esté apagado</value></data>
+  <data name="Devices_Devices.Text" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="Devices_AddYourDysonOnce.Text" xml:space="preserve"><value>Agrega tu Dyson una vez; después se controla directamente en tu red</value></data>
+  <data name="Devices_YourDevices.Text" xml:space="preserve"><value>TUS DISPOSITIVOS</value></data>
+  <data name="Devices_NoDevicesText.Text" xml:space="preserve"><value>Todavía no hay ninguno. Agrega uno abajo.</value></data>
+  <data name="Devices_AddADevice.Text" xml:space="preserve"><value>AGREGAR UN DISPOSITIVO</value></data>
+  <data name="Devices_FromYourDysonAccount.Text" xml:space="preserve"><value>Desde tu cuenta de Dyson</value></data>
+  <data name="Devices_RecommendedSignsInOnce.Text" xml:space="preserve"><value>Recomendado. Inicia sesión una vez con un código por correo y agrega todos los dispositivos de la cuenta</value></data>
+  <data name="Devices_UsedOnceToRead.Text" xml:space="preserve"><value>Se usa una sola vez para leer la contraseña local de cada dispositivo. La contraseña de tu cuenta no se guarda y la app no vuelve a necesitar la nube después.</value></data>
+  <data name="Devices_EmailBox.Header" xml:space="preserve"><value>Correo electrónico</value></data>
+  <data name="Devices_EmailBox.PlaceholderText" xml:space="preserve"><value>tu@ejemplo.com</value></data>
+  <data name="Devices_CountryBox.Header" xml:space="preserve"><value>País</value></data>
+  <data name="Devices_CountryBox.PlaceholderText" xml:space="preserve"><value>ES</value></data>
+  <data name="Devices_CountryBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>País de la cuenta de Dyson, en dos letras</value></data>
+  <data name="Devices_RequestCodeButton.Content" xml:space="preserve"><value>Enviarme un código por correo</value></data>
+  <data name="Devices_PasswordBox.Header" xml:space="preserve"><value>Contraseña de la cuenta de Dyson</value></data>
+  <data name="Devices_CodeBox.Header" xml:space="preserve"><value>Código del correo</value></data>
+  <data name="Devices_SignInButton.Content" xml:space="preserve"><value>Iniciar sesión y agregar dispositivos</value></data>
+  <data name="Devices_CloudBusyText.Text" xml:space="preserve"><value>Trabajando…</value></data>
+  <data name="Devices_ByHand.Text" xml:space="preserve"><value>A mano</value></data>
+  <data name="Devices_FromTheWiFi.Text" xml:space="preserve"><value>Con la etiqueta de Wi-Fi de los modelos más antiguos, o una contraseña MQTT que ya tengas</value></data>
+  <data name="Devices_SsidBox.Header" xml:space="preserve"><value>Nombre de Wi-Fi de la etiqueta (opcional)</value></data>
+  <data name="Devices_SsidBox.PlaceholderText" xml:space="preserve"><value>DYSON-AB1-EU-HJA1234A-438</value></data>
+  <data name="Devices_SerialBox.Header" xml:space="preserve"><value>Número de serie</value></data>
+  <data name="Devices_SerialBox.PlaceholderText" xml:space="preserve"><value>AB1-EU-HJA1234A</value></data>
+  <data name="Devices_ProductCombo.Header" xml:space="preserve"><value>Modelo</value></data>
+  <data name="Devices_NameBox.Header" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Devices_NameBox.PlaceholderText" xml:space="preserve"><value>Dormitorio</value></data>
+  <data name="Devices_HostBox.Header" xml:space="preserve"><value>Dirección IP (opcional)</value></data>
+  <data name="Devices_HostBox.PlaceholderText" xml:space="preserve"><value>Se encuentra automáticamente</value></data>
+  <data name="Devices_SecretKind.Header" xml:space="preserve"><value>Tipo de contraseña</value></data>
+  <data name="Devices_SecretBox.Header" xml:space="preserve"><value>Contraseña</value></data>
+  <data name="Devices_AddDevice.Content" xml:space="preserve"><value>Agregar dispositivo</value></data>
+  <data name="Devices_WiFiPasswordOn.Content" xml:space="preserve"><value>Contraseña de Wi-Fi de la etiqueta</value></data>
+  <data name="Devices_MqttPasswordAlreadyHashed.Content" xml:space="preserve"><value>Contraseña MQTT (ya con hash)</value></data>
+  <data name="Main_titleBar.Title" xml:space="preserve"><value>Airloop</value></data>
+  <data name="Main_titleBar.Subtitle" xml:space="preserve"><value>para Dyson</value></data>
+  <data name="Main_Control.Content" xml:space="preserve"><value>Control</value></data>
+  <data name="Main_Automations.Content" xml:space="preserve"><value>Automatizaciones</value></data>
+  <data name="Main_PcEvents.Content" xml:space="preserve"><value>Eventos de la PC</value></data>
+  <data name="Main_Devices.Content" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="PcEvents_PcEvents.Text" xml:space="preserve"><value>Eventos de la PC</value></data>
+  <data name="PcEvents_TurnTheFanOn.Text" xml:space="preserve"><value>Enciende o apaga el ventilador cuando la PC se inicia, se apaga, se suspende o se bloquea</value></data>
+  <data name="PcEvents_StartupBar.Title" xml:space="preserve"><value>Airloop no se inicia con Windows</value></data>
+  <data name="PcEvents_StartupBar.Message" xml:space="preserve"><value>Estas reglas solo funcionan mientras la app está abierta en el área de notificación.</value></data>
+  <data name="PcEvents_StartWithWindows.Content" xml:space="preserve"><value>Iniciar con Windows</value></data>
+  <data name="PcEvents_PausedBar.Title" xml:space="preserve"><value>Las automatizaciones están en pausa</value></data>
+  <data name="PcEvents_PausedBar.Message" xml:space="preserve"><value>Nada de esta página se ejecuta hasta que las reanudes.</value></data>
+  <data name="PcEvents_Resume.Content" xml:space="preserve"><value>Reanudar</value></data>
+  <data name="Settings_Settings.Text" xml:space="preserve"><value>Configuración</value></data>
+  <data name="Settings_ConfigureAirloopPreferences.Text" xml:space="preserve"><value>Configura las preferencias de Airloop</value></data>
+  <data name="Settings_Appearance.Text" xml:space="preserve"><value>APARIENCIA</value></data>
+  <data name="Settings_System2.Text" xml:space="preserve"><value>SISTEMA</value></data>
+  <data name="Settings_StartWithWindows.Text" xml:space="preserve"><value>Iniciar con Windows</value></data>
+  <data name="Settings_LaunchInTheNotification.Text" xml:space="preserve"><value>Se abre en el área de notificación al iniciar sesión</value></data>
+  <data name="Settings_KeepRunningWhenClosed.Text" xml:space="preserve"><value>Seguir abierta al cerrar</value></data>
+  <data name="Settings_ClosingTheWindowLeaves.Text" xml:space="preserve"><value>Al cerrar la ventana, Airloop queda en el área de notificación, con un botón rápido de encendido</value></data>
+  <data name="Settings_About.Text" xml:space="preserve"><value>ACERCA DE</value></data>
+  <data name="Settings_DysonFansAndPurifiers.Text" xml:space="preserve"><value>Ventiladores y purificadores Dyson, desde tu PC</value></data>
+  <data name="Settings_AirloopIsNotAffiliated.Text" xml:space="preserve"><value>Airloop no está afiliada a Dyson ni cuenta con su respaldo. Dyson es una marca registrada de Dyson Technology Limited. Las contraseñas de los dispositivos se quedan en el almacén de credenciales de Windows.</value></data>
+  <data name="TrayMenu_DeviceName.Text" xml:space="preserve"><value>Airloop</value></data>
+  <data name="TrayMenu_PowerToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Encendido</value></data>
+  <data name="TrayMenu_SpeedSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Velocidad del ventilador</value></data>
+  <data name="TrayMenu_AutoButton.Content" xml:space="preserve"><value>Auto</value></data>
+  <data name="TrayMenu_AutoButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Modo automático</value></data>
+  <data name="TrayMenu_Oscillation.Text" xml:space="preserve"><value>Oscilación</value></data>
+  <data name="TrayMenu_NightMode.Text" xml:space="preserve"><value>Modo nocturno</value></data>
+  <data name="TrayMenu_AutomationsText.Text" xml:space="preserve"><value>Pausar automatizaciones</value></data>
+  <data name="TrayMenu_OpenAirloop.Text" xml:space="preserve"><value>Abrir Airloop</value></data>
+  <data name="TrayMenu_CloseAirloop.Text" xml:space="preserve"><value>Cerrar Airloop</value></data>
+  <data name="Automations_Paused" xml:space="preserve"><value>En pausa: nada de lo de abajo se ejecuta hasta que lo vuelvas a activar</value></data>
+  <data name="Automations_Last" xml:space="preserve"><value>Último: {0}</value></data>
+  <data name="Automations_NothingYet" xml:space="preserve"><value>Activadas. Todavía no se ha ejecutado nada</value></data>
+  <data name="Automations_Running" xml:space="preserve"><value>En uso</value></data>
+  <data name="Automations_Opens" xml:space="preserve"><value>Al abrir: {0}</value></data>
+  <data name="Automations_Closes" xml:space="preserve"><value>Al cerrar: {0} · {1} · {2}.exe</value></data>
+  <data name="Automations_RuleOn" xml:space="preserve"><value>Regla de {0} activada</value></data>
+  <data name="Automations_Edit" xml:space="preserve"><value>Editar {0}</value></data>
+  <data name="Automations_Remove" xml:space="preserve"><value>Quitar {0}</value></data>
+  <data name="Automations_NoOtherApps" xml:space="preserve"><value>No hay otras apps abiertas</value></data>
+  <data name="Automations_OpenNow" xml:space="preserve"><value>Abiertas ahora</value></data>
+  <data name="Automations_Browse" xml:space="preserve"><value>Buscar una app…</value></data>
+  <data name="Automations_WhenItCloses" xml:space="preserve"><value>Cuando se cierre</value></data>
+  <data name="Automations_CloseRestore" xml:space="preserve"><value>Dejar el ventilador como estaba</value></data>
+  <data name="Automations_CloseTurnOff" xml:space="preserve"><value>Apagar el ventilador</value></data>
+  <data name="Automations_CloseLeave" xml:space="preserve"><value>Dejar el ventilador como esté</value></data>
+  <data name="Automations_WhenItOpens" xml:space="preserve"><value>Cuando se abra</value></data>
+  <data name="Common_Add" xml:space="preserve"><value>Agregar</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Common_Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="Common_On" xml:space="preserve"><value>Sí</value></data>
+  <data name="Common_Off" xml:space="preserve"><value>No</value></data>
+  <data name="Common_Connecting" xml:space="preserve"><value>Conectando</value></data>
+  <data name="Common_Offline" xml:space="preserve"><value>Sin conexión</value></data>
+  <data name="Common_Connected" xml:space="preserve"><value>Conectado</value></data>
+  <data name="Control_Title" xml:space="preserve"><value>Control</value></data>
+  <data name="Control_Subtitle" xml:space="preserve"><value>Tu Dyson, desde la PC</value></data>
+  <data name="Control_NotConnected" xml:space="preserve"><value>Sin conexión</value></data>
+  <data name="Control_PowerOff" xml:space="preserve"><value>Apagado</value></data>
+  <data name="Control_PowerOnAuto" xml:space="preserve"><value>Encendido · Auto</value></data>
+  <data name="Control_PowerOnSpeed" xml:space="preserve"><value>Encendido · Velocidad {0}</value></data>
+  <data name="Control_PowerOn" xml:space="preserve"><value>Encendido</value></data>
+  <data name="Control_SpeedAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Control_SleepIn" xml:space="preserve"><value>Se apaga en {0}</value></data>
+  <data name="Control_SleepIdle" xml:space="preserve"><value>Se apaga después de un rato</value></data>
+  <data name="Control_FilterPercent" xml:space="preserve"><value>Filtro {0}%</value></data>
+  <data name="Control_FilterHours" xml:space="preserve"><value>Filtro: quedan {0} h</value></data>
+  <data name="Control_StatusSearching" xml:space="preserve"><value>Buscando</value></data>
+  <data name="Control_StatusAuthFailed" xml:space="preserve"><value>Hay que iniciar sesión</value></data>
+  <data name="Control_StatusNoCredentials" xml:space="preserve"><value>Sin credenciales</value></data>
+  <data name="Control_StatusDisconnected" xml:space="preserve"><value>Desconectado</value></data>
+  <data name="Control_ViaCloud" xml:space="preserve"><value>Por la nube de Dyson</value></data>
+  <data name="Control_CantReach" xml:space="preserve"><value>No se puede conectar con el dispositivo</value></data>
+  <data name="Control_NeedsCredentials" xml:space="preserve"><value>El dispositivo necesita credenciales nuevas</value></data>
+  <data name="Control_Retrying" xml:space="preserve"><value>{0} Se reintenta automáticamente.</value></data>
+  <data name="Metric_Dust" xml:space="preserve"><value>Polvo</value></data>
+  <data name="Metric_Voc" xml:space="preserve"><value>COV</value></data>
+  <data name="Metric_No2" xml:space="preserve"><value>NO₂</value></data>
+  <data name="Metric_Formaldehyde" xml:space="preserve"><value>Formaldehído</value></data>
+  <data name="Metric_Temperature" xml:space="preserve"><value>Temperatura</value></data>
+  <data name="Metric_Humidity" xml:space="preserve"><value>Humedad</value></data>
+  <data name="Metric_Index" xml:space="preserve"><value>índice</value></data>
+  <data name="Air_Waiting" xml:space="preserve"><value>Esperando datos de los sensores…</value></data>
+  <data name="Air_SensorsOff" xml:space="preserve"><value>Los sensores están apagados. Enciende el ventilador o el monitoreo continuo.</value></data>
+  <data name="Air_Good" xml:space="preserve"><value>La calidad del aire es buena</value></data>
+  <data name="Air_Fair" xml:space="preserve"><value>La calidad del aire es aceptable</value></data>
+  <data name="Air_Poor" xml:space="preserve"><value>La calidad del aire es mala</value></data>
+  <data name="Air_VeryPoor" xml:space="preserve"><value>La calidad del aire es muy mala</value></data>
+  <data name="Air_Room" xml:space="preserve"><value>Condiciones de la habitación</value></data>
+  <data name="Air_Updated" xml:space="preserve"><value>Actualizado {0:t}</value></data>
+  <data name="Grade_Good" xml:space="preserve"><value>Buena</value></data>
+  <data name="Grade_Fair" xml:space="preserve"><value>Aceptable</value></data>
+  <data name="Grade_Poor" xml:space="preserve"><value>Mala</value></data>
+  <data name="Grade_VeryPoor" xml:space="preserve"><value>Muy mala</value></data>
+  <data name="Oscillation_Off" xml:space="preserve"><value>Mueve el flujo de aire por toda la habitación</value></data>
+  <data name="Oscillation_Breeze" xml:space="preserve"><value>Brisa: el giro y la velocidad varían como una brisa natural</value></data>
+  <data name="Oscillation_Sweeping" xml:space="preserve"><value>Gira {0}° de {1}° a {2}°</value></data>
+  <data name="Oscillation_Ahead" xml:space="preserve"><value>al frente</value></data>
+  <data name="Oscillation_Right" xml:space="preserve"><value>{0}° a la derecha</value></data>
+  <data name="Oscillation_Left" xml:space="preserve"><value>{0}° a la izquierda</value></data>
+  <data name="Devices_EditTip" xml:space="preserve"><value>Cambiar el nombre o la dirección</value></data>
+  <data name="Devices_Edit" xml:space="preserve"><value>Editar {0}</value></data>
+  <data name="Devices_Remove" xml:space="preserve"><value>Quitar {0}</value></data>
+  <data name="Devices_ConnectedCloud" xml:space="preserve"><value>Conectado · por la nube de Dyson</value></data>
+  <data name="Devices_ConnectedHost" xml:space="preserve"><value>Conectado · {0}</value></data>
+  <data name="Devices_Searching" xml:space="preserve"><value>Buscando en la red…</value></data>
+  <data name="Devices_Connecting" xml:space="preserve"><value>Conectando…</value></data>
+  <data name="Devices_AuthFailed" xml:space="preserve"><value>Credenciales rechazadas. Vuelve a iniciar sesión abajo.</value></data>
+  <data name="Devices_NoCredentials" xml:space="preserve"><value>No hay contraseña guardada. Vuelve a agregarlo.</value></data>
+  <data name="Devices_Offline" xml:space="preserve"><value>Sin conexión · {0}</value></data>
+  <data name="Devices_Disconnected" xml:space="preserve"><value>Desconectado</value></data>
+  <data name="Devices_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Devices_IpAddress" xml:space="preserve"><value>Dirección IP</value></data>
+  <data name="Devices_IpPlaceholder" xml:space="preserve"><value>Vacío para encontrarlo automáticamente</value></data>
+  <data name="Devices_EditTitle" xml:space="preserve"><value>Editar dispositivo</value></data>
+  <data name="Devices_RemoveTitle" xml:space="preserve"><value>¿Quitar {0}?</value></data>
+  <data name="Devices_RemoveText" xml:space="preserve"><value>También se borra su contraseña guardada. Puedes volver a agregarlo desde tu cuenta cuando quieras.</value></data>
+  <data name="Devices_NeedEmail" xml:space="preserve"><value>Escribe el correo de tu cuenta de Dyson.</value></data>
+  <data name="Devices_NeedCountry" xml:space="preserve"><value>Escribe el país de tu cuenta en dos letras, por ejemplo MX o ES.</value></data>
+  <data name="Devices_AskingCode" xml:space="preserve"><value>Pidiendo un código a Dyson…</value></data>
+  <data name="Devices_SendNewCode" xml:space="preserve"><value>Enviar un código nuevo</value></data>
+  <data name="Devices_CodeSent" xml:space="preserve"><value>Dyson envió un código a {0}. Escríbelo junto con tu contraseña.</value></data>
+  <data name="Devices_NeedPasswordAndCode" xml:space="preserve"><value>Escribe la contraseña y el código del correo.</value></data>
+  <data name="Devices_SigningIn" xml:space="preserve"><value>Iniciando sesión…</value></data>
+  <data name="Devices_Reading" xml:space="preserve"><value>Leyendo tus dispositivos…</value></data>
+  <data name="Devices_NoSupported" xml:space="preserve"><value>Sesión iniciada, pero la cuenta no tiene ventiladores ni purificadores compatibles.</value></data>
+  <data name="Devices_EmailMeCode" xml:space="preserve"><value>Enviarme un código por correo</value></data>
+  <data name="Devices_AddedOne" xml:space="preserve"><value>Se agregó {0}. La app ya lo está buscando en tu red.</value></data>
+  <data name="Devices_AddedMany" xml:space="preserve"><value>Se agregaron {0}. La app ya los está buscando en tu red.</value></data>
+  <data name="Devices_CouldNotReach" xml:space="preserve"><value>No se pudo conectar con Dyson: {0}</value></data>
+  <data name="Devices_TooSlow" xml:space="preserve"><value>Dyson tardó demasiado en responder. Vuelve a intentarlo.</value></data>
+  <data name="Devices_NeedSerial" xml:space="preserve"><value>Escribe el número de serie, por ejemplo AB1-EU-HJA1234A.</value></data>
+  <data name="Devices_NeedModel" xml:space="preserve"><value>Elige el modelo.</value></data>
+  <data name="Devices_NeedPassword" xml:space="preserve"><value>Escribe la contraseña.</value></data>
+  <data name="Devices_BadIp" xml:space="preserve"><value>La dirección IP no es válida. Déjala vacía para encontrar el dispositivo automáticamente.</value></data>
+  <data name="Devices_AddedManual" xml:space="preserve"><value>Agregado. Su estado aparece en la lista de arriba.</value></data>
+  <data name="Action_Power" xml:space="preserve"><value>Encendido</value></data>
+  <data name="Action_Speed" xml:space="preserve"><value>Velocidad</value></data>
+  <data name="Action_Oscillation" xml:space="preserve"><value>Oscilación</value></data>
+  <data name="Action_Sweep" xml:space="preserve"><value>Giro</value></data>
+  <data name="Action_NightMode" xml:space="preserve"><value>Modo nocturno</value></data>
+  <data name="Action_Airflow" xml:space="preserve"><value>Flujo de aire</value></data>
+  <data name="Action_LeaveAsIs" xml:space="preserve"><value>Dejar como está</value></data>
+  <data name="Action_Keep" xml:space="preserve"><value>Mantener</value></data>
+  <data name="Action_TurnOn" xml:space="preserve"><value>Encender</value></data>
+  <data name="Action_TurnOff" xml:space="preserve"><value>Apagar</value></data>
+  <data name="Action_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Action_Front" xml:space="preserve"><value>Frontal</value></data>
+  <data name="Action_Back" xml:space="preserve"><value>Trasero (sin corriente)</value></data>
+  <data name="Action_Device" xml:space="preserve"><value>Dispositivo</value></data>
+  <data name="Action_AllDevices" xml:space="preserve"><value>Todos los dispositivos</value></data>
+  <data name="Describe_TurnOff" xml:space="preserve"><value>Apagar</value></data>
+  <data name="Describe_TurnOn" xml:space="preserve"><value>Encender</value></data>
+  <data name="Describe_Auto" xml:space="preserve"><value>auto</value></data>
+  <data name="Describe_Speed" xml:space="preserve"><value>velocidad {0}</value></data>
+  <data name="Describe_OscillationAngle" xml:space="preserve"><value>oscilación {0}°</value></data>
+  <data name="Describe_OscillationOn" xml:space="preserve"><value>oscilación activada</value></data>
+  <data name="Describe_OscillationOff" xml:space="preserve"><value>oscilación desactivada</value></data>
+  <data name="Describe_NightOn" xml:space="preserve"><value>modo nocturno</value></data>
+  <data name="Describe_NightOff" xml:space="preserve"><value>modo nocturno desactivado</value></data>
+  <data name="Describe_Front" xml:space="preserve"><value>flujo de aire frontal</value></data>
+  <data name="Describe_Back" xml:space="preserve"><value>flujo de aire trasero</value></data>
+  <data name="Describe_Nothing" xml:space="preserve"><value>No hacer nada</value></data>
+  <data name="Rule_CloseRestore" xml:space="preserve"><value>vuelve a como estaba</value></data>
+  <data name="Rule_CloseTurnOff" xml:space="preserve"><value>apagar</value></data>
+  <data name="Rule_CloseLeave" xml:space="preserve"><value>dejar como está</value></data>
+  <data name="Rule_AllDevices" xml:space="preserve"><value>todos los dispositivos</value></data>
+  <data name="PcEvents_ChangeWhat" xml:space="preserve"><value>Cambiar qué pasa {0}</value></data>
+  <data name="PcEvents_FewSeconds" xml:space="preserve"><value>Aquí Windows da a las apps unos segundos, más que suficiente para un comando.</value></data>
+  <data name="PcEvent_Startup" xml:space="preserve"><value>Cuando Windows se inicia</value></data>
+  <data name="PcEvent_Shutdown" xml:space="preserve"><value>Cuando la PC se apaga o cierras sesión</value></data>
+  <data name="PcEvent_Sleep" xml:space="preserve"><value>Cuando la PC se suspende</value></data>
+  <data name="PcEvent_Wake" xml:space="preserve"><value>Cuando la PC se reactiva</value></data>
+  <data name="PcEvent_Lock" xml:space="preserve"><value>Cuando bloqueas la PC</value></data>
+  <data name="PcEvent_Unlock" xml:space="preserve"><value>Cuando desbloqueas la PC</value></data>
+  <data name="Activity_Opened" xml:space="preserve"><value>{0} se abrió: {1} en {2}</value></data>
+  <data name="Activity_ClosedRestored" xml:space="preserve"><value>{0} se cerró: se restauró {1}</value></data>
+  <data name="Activity_ClosedTurnedOff" xml:space="preserve"><value>{0} se cerró: se apagó {1}</value></data>
+  <data name="Activity_PcEvent" xml:space="preserve"><value>{0}: {1} en {2}</value></data>
+  <data name="Tray_MenuTitle" xml:space="preserve"><value>Menú de Airloop</value></data>
+  <data name="Tray_Resume" xml:space="preserve"><value>Reanudar automatizaciones</value></data>
+  <data name="Tray_Pause" xml:space="preserve"><value>Pausar automatizaciones</value></data>
+  <data name="Tray_Paused" xml:space="preserve"><value>En pausa</value></data>
+  <data name="Tray_RulesOne" xml:space="preserve"><value>1 regla</value></data>
+  <data name="Tray_Rules" xml:space="preserve"><value>{0} reglas</value></data>
+  <data name="Tray_NoDevice" xml:space="preserve"><value>Todavía no hay dispositivos</value></data>
+  <data name="Tray_AddOne" xml:space="preserve"><value>Agrega uno en Airloop</value></data>
+  <data name="Tray_ConnectedCloud" xml:space="preserve"><value>Conectado · nube</value></data>
+  <data name="Tray_Tooltip" xml:space="preserve"><value>Airloop para Dyson</value></data>
+  <data name="Tray_ShutdownReason" xml:space="preserve"><value>Apagando tu Dyson</value></data>
+  <data name="Conn_NoPassword" xml:space="preserve"><value>Vuelve a agregar el dispositivo para guardar su contraseña.</value></data>
+  <data name="Conn_Refused" xml:space="preserve"><value>El dispositivo rechazó las credenciales guardadas. Vuelve a iniciar sesión para renovarlas.</value></data>
+  <data name="Conn_LocalRefusedExpired" xml:space="preserve"><value>El dispositivo rechaza las conexiones locales y la sesión de Dyson caducó. Vuelve a iniciar sesión en Dispositivos.</value></data>
+  <data name="Conn_LocalRefused" xml:space="preserve"><value>El dispositivo rechaza las conexiones locales. Inicia sesión con tu cuenta de Dyson en Dispositivos para que la app use la nube de Dyson.</value></data>
+  <data name="Conn_Closed" xml:space="preserve"><value>El dispositivo cerró la conexión. Próximo intento en 2 min.</value></data>
+  <data name="Conn_NextTry" xml:space="preserve"><value>{0} Próximo intento en {1}.</value></data>
+  <data name="Conn_ViaCloud" xml:space="preserve"><value>Conectando por la nube de Dyson…</value></data>
+  <data name="Conn_CloudRefused" xml:space="preserve"><value>La nube de Dyson rechazó la conexión.</value></data>
+  <data name="Conn_Looking" xml:space="preserve"><value>Buscando el dispositivo en la red…</value></data>
+  <data name="Conn_NotFound" xml:space="preserve"><value>No se encontró en la red. Comprueba que la PC y el ventilador estén en la misma Wi-Fi.</value></data>
+  <data name="Conn_NoAnswer" xml:space="preserve"><value>Se encontró en {0}, pero no responde.</value></data>
+  <data name="Conn_ConnectingTo" xml:space="preserve"><value>Conectando a {0}…</value></data>
+  <data name="Conn_Cloud" xml:space="preserve"><value>Nube de Dyson</value></data>
+  <data name="Conn_Lost" xml:space="preserve"><value>Se perdió la conexión con el dispositivo.</value></data>
+  <data name="Mqtt_ClosedDuringSignIn" xml:space="preserve"><value>El dispositivo cerró la conexión durante el inicio de sesión.</value></data>
+  <data name="Mqtt_NotBroker" xml:space="preserve"><value>El dispositivo no respondió como un broker MQTT.</value></data>
+  <data name="Cloud_NoAnswer" xml:space="preserve"><value>Los servidores de Dyson no respondieron</value></data>
+  <data name="Cloud_CheckAccount" xml:space="preserve"><value>No se pudo comprobar la cuenta</value></data>
+  <data name="Cloud_UnknownEmail" xml:space="preserve"><value>Dyson no reconoció este correo.</value></data>
+  <data name="Cloud_AccountStatus" xml:space="preserve"><value>Esta cuenta de Dyson está {0}. Primero termina de configurarla en la app de Dyson.</value></data>
+  <data name="Cloud_TooManyCodes" xml:space="preserve"><value>Se pidieron demasiados códigos. Espera unos minutos y vuelve a intentarlo.</value></data>
+  <data name="Cloud_RequestCode" xml:space="preserve"><value>No se pudo pedir un código</value></data>
+  <data name="Cloud_NoChallenge" xml:space="preserve"><value>Dyson no inició el inicio de sesión. Vuelve a intentarlo.</value></data>
+  <data name="Cloud_RequestCodeFirst" xml:space="preserve"><value>Primero pide un código.</value></data>
+  <data name="Cloud_WrongCode" xml:space="preserve"><value>La contraseña o el código no son correctos. Los códigos caducan a los pocos minutos.</value></data>
+  <data name="Cloud_SignIn" xml:space="preserve"><value>No se pudo iniciar sesión</value></data>
+  <data name="Cloud_NoToken" xml:space="preserve"><value>Dyson aceptó el código, pero no envió ningún token.</value></data>
+  <data name="Cloud_SignInFirst" xml:space="preserve"><value>Primero inicia sesión.</value></data>
+  <data name="Cloud_ListAccount" xml:space="preserve"><value>No se pudieron listar los dispositivos de la cuenta.</value></data>
+  <data name="Cloud_List" xml:space="preserve"><value>No se pudieron listar los dispositivos</value></data>
+  <data name="Cloud_Expired" xml:space="preserve"><value>La sesión de Dyson caducó. Vuelve a iniciar sesión en Dispositivos.</value></data>
+  <data name="Cloud_IotAccess" xml:space="preserve"><value>No se pudo obtener acceso en la nube para el dispositivo</value></data>
+  <data name="Cloud_MissingField" xml:space="preserve"><value>La respuesta de la nube de Dyson no traía {0}.</value></data>
+  <data name="Cloud_ServerProblem" xml:space="preserve"><value>{0}: los servidores de Dyson tuvieron un problema ({1}). Vuelve a intentarlo más tarde.</value></data>
+  <data name="AppDescription" xml:space="preserve"><value>Controla ventiladores y purificadores Dyson desde Windows</value></data>
+</root>

@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml.Automation;
-using Windows.ApplicationModel;
 
 namespace DysonControl.Windows.Views;
 
@@ -8,6 +7,9 @@ public sealed partial class PcEventsPage : Page
 {
     private static readonly PcEvent[] Events =
         [PcEvent.Startup, PcEvent.Shutdown, PcEvent.Sleep, PcEvent.Wake, PcEvent.Lock, PcEvent.Unlock];
+
+    /// <summary>The id of the startup task in Package.appxmanifest.</summary>
+    private const string StartupTaskId = "DysonControlStartup";
 
     private static AutomationSettings Auto => SettingsService.Instance.Settings.Automation;
 
@@ -21,24 +23,14 @@ public sealed partial class PcEventsPage : Page
 
     private async Task CheckStartupAsync()
     {
-        try
-        {
-            var task = await StartupTask.GetAsync("DysonControlStartup");
-            StartupBar.IsOpen = task.State is not (StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy);
-        }
-        catch
-        {
-            StartupBar.IsOpen = false;
-        }
+        // The bar is for a task that is off. When there is no task at all (an unpackaged run) it stays closed.
+        var state = await StartupTaskHelper.GetStateAsync(StartupTaskId);
+        StartupBar.IsOpen = state != StartupState.Unavailable && !StartupTaskHelper.IsOn(state);
     }
 
     private async void EnableStartup_Click(object sender, RoutedEventArgs e)
     {
-        if (await ThemeService.Instance.SetStartWithWindowsAsync(true))
-        {
-            SettingsService.Instance.Settings.StartWithWindows = true;
-            SettingsService.Instance.Save();
-        }
+        await StartupTaskHelper.SetEnabledAsync(StartupTaskId, true);
         await CheckStartupAsync();
     }
 
@@ -68,7 +60,7 @@ public sealed partial class PcEventsPage : Page
                 SettingsService.Instance.Save();
             };
 
-            var edit = RuleRows.IconButton("", $"Change what happens {AutomationService.Label(e).ToLowerInvariant()}");
+            var edit = RuleRows.IconButton("", Loc.GetFormat("PcEvents_ChangeWhat", AutomationService.Label(e).ToLowerInvariant()));
             edit.Click += (_, _) => _ = EditPcEventAsync(rule);
 
             RuleRows.Row(PcEventList, new FontIcon { Glyph = RuleRows.Glyph(e), FontSize = 20, VerticalAlignment = VerticalAlignment.Center }, info, toggle, edit, null);
@@ -83,18 +75,18 @@ public sealed partial class PcEventsPage : Page
         body.Children.Add(device);
         body.Children.Add(editor.View);
         if (rule.Event is PcEvent.Shutdown or PcEvent.Sleep)
-            body.Children.Add(RuleRows.Caption("Windows gives apps a few seconds here, which is plenty for one command."));
+            body.Children.Add(RuleRows.Caption(Loc.Get("PcEvents_FewSeconds")));
 
         var dialog = new ContentDialog
         {
             Title = AutomationService.Label(rule.Event),
             Content = body,
-            PrimaryButtonText = "Save",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = Loc.Get("Common_Save"),
+            CloseButtonText = Loc.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         rule.DeviceSerial = FanActionEditor.SerialOf(device);
