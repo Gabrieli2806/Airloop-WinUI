@@ -31,7 +31,7 @@ identity installs a different app and loses the saved credentials. Do not put
   Automations, PC events and the tray menu were confirmed working by the owner.
 - Not verified: other models; whether "left/right" in the oscillation direction
   matches the real fan.
-- Not done: MCP server (it would take port 47851, see `../CLAUDE.md`), Spanish
+- Not done: MCP server (it would take the next free port of the MCP table in `../CLAUDE.md`), Spanish
   strings (the UI is English only, written directly in XAML/code, without
   `Loc`/`.resw`), a license file.
 
