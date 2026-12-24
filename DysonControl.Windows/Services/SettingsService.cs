@@ -1,57 +1,37 @@
 namespace DysonControl.Windows.Services;
 
 /// <summary>
-/// Settings in %LOCALAPPDATA%\DysonControl\settings.json, written atomically.
-/// A file that fails to load is kept as .corrupt rather than overwritten.
+/// Settings in %LOCALAPPDATA%\DysonControl\settings.json (the data folder keeps the project's old name),
+/// kept by the library's <see cref="JsonSettingsStore{T}"/>: atomic writes, a file that fails to load is kept
+/// as .corrupt rather than overwritten. This class only gives the rest of the app the same three members it
+/// always had: <see cref="Settings"/>, <see cref="Save"/> and <see cref="Flush"/>.
 /// </summary>
 public sealed class SettingsService
 {
+    // Declared above Instance on purpose: static fields start in order, and the constructor below reads
+    // JsonOptions. Below Instance it would still be null there.
+    // The file was always written with these options (PascalCase, indented); it is read with the same ones.
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>
+    /// Created on first use: after <c>AppInfo.Initialize</c> and after <c>SingleInstance.TryClaim</c>, because
+    /// it opens the file. <c>App.OnLaunched</c> touches it right after the claim.
+    /// </summary>
     public static SettingsService Instance { get; } = new();
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
-    private readonly object _gate = new();
-    private readonly string _path;
+    private readonly JsonSettingsStore<AppSettings> _store;
 
     private SettingsService()
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DysonControl");
-        Directory.CreateDirectory(folder);
-        _path = Path.Combine(folder, "settings.json");
-        Settings = Load();
+        _store = new JsonSettingsStore<AppSettings>(
+            Path.Combine(AppInfo.DataFolder, "settings.json"),
+            new JsonSettingsOptions<AppSettings> { Json = JsonOptions });
     }
 
-    public AppSettings Settings { get; }
+    public AppSettings Settings => _store.Value;
 
-    private AppSettings Load()
-    {
-        if (!File.Exists(_path))
-            return new AppSettings();
-        try
-        {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions) ?? new AppSettings();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[Settings] Unreadable, moved aside: {ex.Message}");
-            try { File.Move(_path, _path + ".corrupt", overwrite: true); } catch { }
-            return new AppSettings();
-        }
-    }
+    public void Save() => _store.Save();
 
-    public void Save()
-    {
-        lock (_gate)
-        {
-            try
-            {
-                var temp = _path + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(Settings, JsonOptions));
-                File.Move(temp, _path, overwrite: true);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[Settings] Save failed: {ex.Message}");
-            }
-        }
-    }
+    /// <summary>Writes a change that is still pending (hide and exit).</summary>
+    public void Flush() => _store.Flush();
 }

@@ -7,12 +7,30 @@ public sealed class DeviceManager
 
     private readonly List<DysonConnection> _connections = [];
     private readonly object _gate = new();
+    private int _attached;
+
+    private readonly ConnectionServices _services = new()
+    {
+        GetPassword = CredentialStore.Get,
+        GetAccountToken = CredentialStore.GetAccountToken,
+        GetIotCredentials = async (token, serial, ct) =>
+        {
+            using var cloud = new DysonCloudClient(SettingsService.Instance.Settings.Country, token);
+            return await cloud.GetIotCredentialsAsync(serial, ct).ConfigureAwait(false);
+        },
+        OpenCloud = (iot, ct) => ConnectionServices.OpenWebSocketAsync(new Uri($"wss://{iot.Endpoint}/mqtt"), iot, ct),
+        FindAddress = (device, password, ct) => DysonDiscovery.FindAsync(device.Serial, device.ProductType, password, ct),
+        SaveSettings = () => SettingsService.Instance.Save(),
+    };
 
     /// <summary>Raised when a device is added or removed.</summary>
     public event Action? DevicesChanged;
 
     /// <summary>Raised for any device's state or status change, on a background thread.</summary>
     public event Action<DysonConnection>? DeviceUpdated;
+
+    /// <summary>True while a fan waits for the user to sign in to the Dyson account again.</summary>
+    public bool NeedsSignIn => Connections.Any(c => c.Device.NeedsSignIn);
 
     public IReadOnlyList<DysonConnection> Connections
     {
@@ -93,7 +111,7 @@ public sealed class DeviceManager
 
     private void Attach(SavedDevice device)
     {
-        var connection = new DysonConnection(device);
+        var connection = new DysonConnection(device, _services, $"fan {Interlocked.Increment(ref _attached)}");
         connection.StateChanged += c => DeviceUpdated?.Invoke(c);
         connection.StatusChanged += c => DeviceUpdated?.Invoke(c);
         lock (_gate)

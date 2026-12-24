@@ -12,10 +12,20 @@ public sealed record CloudDevice(string Serial, string Name, string ProductType,
 public sealed record IotCredentials(string Endpoint, string ClientId, string AuthorizerName,
     string TokenKey, string TokenValue, string TokenSignature);
 
-public sealed class DysonCloudException(string message, bool authExpired = false) : Exception(message)
+public sealed class DysonCloudException(string message, bool authExpired = false, HttpStatusCode? status = null, bool refused = false)
+    : Exception(message)
 {
     /// <summary>The saved account token was refused; the user has to sign in again.</summary>
     public bool AuthExpired { get; } = authExpired;
+
+    /// <summary>What Dyson's server answered, when it was an HTTP error. The log uses it instead of the message.</summary>
+    public HttpStatusCode? Status { get; } = status;
+
+    /// <summary>
+    /// Dyson said no, rather than being out of reach. Asking again soon will
+    /// not change that, and could get the account blocked.
+    /// </summary>
+    public bool Refused { get; } = refused || authExpired || (int?)status is >= 400 and < 500;
 }
 
 /// <summary>
@@ -38,9 +48,12 @@ public sealed class DysonCloudClient : IDisposable
     /// <summary>The account token after <see cref="VerifyAsync"/>, to be kept for later cloud connections.</summary>
     public string? Token => _token;
 
-    public DysonCloudClient(string country, string? token = null) : this(country)
+    /// <param name="server">Another server than Dyson's, for the tests.</param>
+    public DysonCloudClient(string country, string? token, Uri? server = null) : this(country)
     {
         _token = token;
+        if (server is not null)
+            _http.BaseAddress = server;
     }
 
     public DysonCloudClient(string country)
@@ -62,36 +75,36 @@ public sealed class DysonCloudClient : IDisposable
 
         // Dyson refuses the login calls unless this is called first.
         using (var provision = await _http.GetAsync("/v1/provisioningservice/application/Android/version", ct))
-            await EnsureOk(provision, "Dyson's servers did not answer");
+            await EnsureOk(provision, Loc.Get("Cloud_NoAnswer"));
 
         using (var status = await _http.PostAsJsonAsync($"/v3/userregistration/email/userstatus?country={_country}",
                    new { email = _email }, ct))
         {
-            await EnsureOk(status, "Could not check the account");
+            await EnsureOk(status, Loc.Get("Cloud_CheckAccount"));
             var body = await status.Content.ReadFromJsonAsync<JsonObject>(ct);
             var accountStatus = body?["accountStatus"]?.ToString();
             if (accountStatus != "ACTIVE")
                 throw new DysonCloudException(accountStatus is null
-                    ? "Dyson did not recognise this email."
-                    : $"This Dyson account is {accountStatus.ToLowerInvariant()}. Finish setting it up in the Dyson app first.");
+                    ? Loc.Get("Cloud_UnknownEmail")
+                    : Loc.GetFormat("Cloud_AccountStatus", accountStatus.ToLowerInvariant()));
         }
 
         using var auth = await _http.PostAsJsonAsync($"/v3/userregistration/email/auth?country={_country}&culture=en-US",
             new { email = _email }, ct);
         if (auth.StatusCode == HttpStatusCode.TooManyRequests)
-            throw new DysonCloudException("Too many codes were requested. Wait a few minutes and try again.");
-        await EnsureOk(auth, "Could not request a code");
+            throw new DysonCloudException(Loc.Get("Cloud_TooManyCodes"));
+        await EnsureOk(auth, Loc.Get("Cloud_RequestCode"));
 
         var authBody = await auth.Content.ReadFromJsonAsync<JsonObject>(ct);
         _challengeId = authBody?["challengeId"]?.ToString()
-            ?? throw new DysonCloudException("Dyson did not start the sign-in. Try again.");
+            ?? throw new DysonCloudException(Loc.Get("Cloud_NoChallenge"));
     }
 
     /// <summary>Step 2: exchanges the password and emailed code for a token.</summary>
     public async Task VerifyAsync(string password, string code, CancellationToken ct)
     {
         if (_challengeId is null || _email is null)
-            throw new DysonCloudException("Request a code first.");
+            throw new DysonCloudException(Loc.Get("Cloud_RequestCodeFirst"));
 
         using var verify = await _http.PostAsJsonAsync("/v3/userregistration/email/verify", new
         {
@@ -102,22 +115,22 @@ public sealed class DysonCloudClient : IDisposable
         }, ct);
 
         if (verify.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new DysonCloudException("The password or the code is wrong. Codes expire after a few minutes.");
-        await EnsureOk(verify, "Could not sign in");
+            throw new DysonCloudException(Loc.Get("Cloud_WrongCode"));
+        await EnsureOk(verify, Loc.Get("Cloud_SignIn"));
 
         var body = await verify.Content.ReadFromJsonAsync<JsonObject>(ct);
         _token = body?["token"]?.ToString()
-            ?? throw new DysonCloudException("Dyson accepted the code but sent no token.");
+            ?? throw new DysonCloudException(Loc.Get("Cloud_NoToken"));
     }
 
     /// <summary>Step 3: lists the fans and purifiers on the account.</summary>
     public async Task<IReadOnlyList<CloudDevice>> GetDevicesAsync(CancellationToken ct)
     {
         if (_token is null)
-            throw new DysonCloudException("Sign in first.");
+            throw new DysonCloudException(Loc.Get("Cloud_SignInFirst"));
 
         using (var provision = await _http.GetAsync("/v1/provisioningservice/application/Android/version", ct))
-            await EnsureOk(provision, "Dyson's servers did not answer");
+            await EnsureOk(provision, Loc.Get("Cloud_NoAnswer"));
 
         // /v3/manifest is what current tools use, and its credentials are the
         // ones newer firmware accepts; the v2 list is only a fallback.
@@ -126,7 +139,7 @@ public sealed class DysonCloudClient : IDisposable
             return ParseV3(v3);
 
         var v2 = await GetJsonArrayAsync("/v2/provisioningservice/manifest", ct)
-            ?? throw new DysonCloudException("Could not list the devices on the account.");
+            ?? throw new DysonCloudException(Loc.Get("Cloud_ListAccount"));
         return ParseV2(v2);
     }
 
@@ -137,7 +150,7 @@ public sealed class DysonCloudClient : IDisposable
         using var response = await _http.SendAsync(request, ct);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed)
             return null;
-        await EnsureOk(response, "Could not list the devices");
+        await EnsureOk(response, Loc.Get("Cloud_List"));
         return await response.Content.ReadFromJsonAsync<JsonArray>(ct);
     }
 
@@ -204,7 +217,7 @@ public sealed class DysonCloudClient : IDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Cloud] Credentials for {serial} unreadable: {ex.Message}");
+            SafeLog.Failure("The credentials of a device in the account could not be read", ex);
             return null;
         }
     }
@@ -213,10 +226,10 @@ public sealed class DysonCloudClient : IDisposable
     public async Task<IotCredentials> GetIotCredentialsAsync(string serial, CancellationToken ct)
     {
         if (_token is null)
-            throw new DysonCloudException("Sign in first.", authExpired: true);
+            throw new DysonCloudException(Loc.Get("Cloud_SignInFirst"), authExpired: true);
 
         using (var provision = await _http.GetAsync("/v1/provisioningservice/application/Android/version", ct))
-            await EnsureOk(provision, "Dyson's servers did not answer");
+            await EnsureOk(provision, Loc.Get("Cloud_NoAnswer"));
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/v2/authorize/iot-credentials")
         {
@@ -228,14 +241,14 @@ public sealed class DysonCloudClient : IDisposable
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
         using var response = await _http.SendAsync(request, ct);
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new DysonCloudException("The Dyson sign-in has expired. Sign in again in Devices.", authExpired: true);
-        await EnsureOk(response, "Could not get cloud access for the device");
+            throw new DysonCloudException(Loc.Get("Cloud_Expired"), authExpired: true, response.StatusCode);
+        await EnsureOk(response, Loc.Get("Cloud_IotAccess"));
 
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
         var creds = body?["IoTCredentials"];
         string Need(JsonNode? node, string name) => node?[name]?.ToString() is { Length: > 0 } v
             ? v
-            : throw new DysonCloudException($"Dyson's cloud answer had no {name}.");
+            : throw new DysonCloudException(Loc.GetFormat("Cloud_MissingField", name));
 
         return new IotCredentials(
             Need(body, "Endpoint"),
@@ -284,11 +297,11 @@ public sealed class DysonCloudClient : IDisposable
         if (response.IsSuccessStatusCode)
             return;
         if ((int)response.StatusCode >= 500)
-            throw new DysonCloudException($"{what}: Dyson's servers had a problem ({(int)response.StatusCode}). Try again later.");
+            throw new DysonCloudException(Loc.GetFormat("Cloud_ServerProblem", what, (int)response.StatusCode), status: response.StatusCode);
         var detail = "";
         try { detail = (await response.Content.ReadAsStringAsync()).Trim(); } catch { }
         if (detail.Length > 160) detail = detail[..160];
-        throw new DysonCloudException($"{what} ({(int)response.StatusCode}). {detail}".Trim());
+        throw new DysonCloudException($"{what} ({(int)response.StatusCode}). {detail}".Trim(), status: response.StatusCode);
     }
 
     public void Dispose() => _http.Dispose();

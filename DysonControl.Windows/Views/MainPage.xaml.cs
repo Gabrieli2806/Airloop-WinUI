@@ -2,6 +2,8 @@ namespace DysonControl.Windows.Views;
 
 public sealed partial class MainPage : Page
 {
+    private readonly AdaptiveNav _pane;
+
     public UIElement TitleBarElement => titleBar;
 
     public static MainPage? Current { get; private set; }
@@ -9,14 +11,21 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         InitializeComponent();
+        _pane = AdaptiveNav.Attach(NavView, titleBar, new AdaptiveNavOptions { StartCollapsed = true });
         Current = this;
+
+        // This page lives as long as the app. Signing in replaces the saved device.
+        DeviceManager.Instance.DevicesChanged += () => UiThread.Post(ShowSignIn);
         Loaded += (_, _) =>
         {
             // With nothing set up yet, the Devices page is the useful first stop.
             SelectNavTag(SettingsService.Instance.Settings.Devices.Count == 0 ? "devices" : "control");
-            ApplyAdaptivePaneState();
         };
     }
+
+    /// <summary>Marks Devices while a fan waits for a new sign-in.</summary>
+    public void ShowSignIn() =>
+        SignInBadge.Visibility = DeviceManager.Instance.NeedsSignIn ? Visibility.Visible : Visibility.Collapsed;
 
     public void SelectNavTag(string tag)
     {
@@ -30,6 +39,8 @@ public sealed partial class MainPage : Page
         }
     }
 
+    public void SelectSettings() => NavView.SelectedItem = NavView.SettingsItem;
+
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         var page = args.IsSettingsSelected
@@ -42,15 +53,5 @@ public sealed partial class MainPage : Page
                 _ => typeof(ControlPage),
             };
         ContentFrame.Navigate(page);
-        if (NavView.DisplayMode == NavigationViewDisplayMode.Minimal)
-            NavView.IsPaneOpen = false;
     }
-
-    private void NavView_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args) =>
-        ApplyAdaptivePaneState();
-
-    private void TitleBar_PaneToggleRequested(TitleBar sender, object args) => NavView.IsPaneOpen = !NavView.IsPaneOpen;
-
-    private void ApplyAdaptivePaneState() =>
-        NavView.IsPaneOpen = NavView.DisplayMode != NavigationViewDisplayMode.Minimal;
 }

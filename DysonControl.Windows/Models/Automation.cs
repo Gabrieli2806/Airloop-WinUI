@@ -29,19 +29,19 @@ public sealed class FanAction
     public string Describe()
     {
         if (Power == false)
-            return "Turn off";
+            return Loc.Get("Describe_TurnOff");
 
         var parts = new List<string>();
-        if (Power == true) parts.Add("Turn on");
-        if (Speed is 0) parts.Add("auto");
-        else if (Speed is int s) parts.Add($"speed {s}");
-        if (Oscillation == true) parts.Add(OscillationAngle is int a ? $"oscillation {a}°" : "oscillation on");
-        else if (Oscillation == false) parts.Add("oscillation off");
-        if (NightMode is bool n) parts.Add(n ? "night mode" : "night mode off");
-        if (FrontAirflow is bool f) parts.Add(f ? "front airflow" : "back airflow");
+        if (Power == true) parts.Add(Loc.Get("Describe_TurnOn"));
+        if (Speed is 0) parts.Add(Loc.Get("Describe_Auto"));
+        else if (Speed is int s) parts.Add(Loc.GetFormat("Describe_Speed", s));
+        if (Oscillation == true) parts.Add(OscillationAngle is int a ? Loc.GetFormat("Describe_OscillationAngle", a) : Loc.Get("Describe_OscillationOn"));
+        else if (Oscillation == false) parts.Add(Loc.Get("Describe_OscillationOff"));
+        if (NightMode is bool n) parts.Add(n ? Loc.Get("Describe_NightOn") : Loc.Get("Describe_NightOff"));
+        if (FrontAirflow is bool f) parts.Add(f ? Loc.Get("Describe_Front") : Loc.Get("Describe_Back"));
 
         if (parts.Count == 0)
-            return "Do nothing";
+            return Loc.Get("Describe_Nothing");
         var text = string.Join(" · ", parts);
         return char.ToUpperInvariant(text[0]) + text[1..];
     }

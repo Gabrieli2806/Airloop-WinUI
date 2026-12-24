@@ -64,8 +64,8 @@ with the Wi-Fi name and password printed on the machine.
 
 ## Building from source
 
-Requirements: Windows 10 1809 or later, the .NET 10 SDK, and the Windows App SDK
-(restored from NuGet).
+Requirements: Windows 10 2004 or later, the .NET 11 SDK, and the `G2806.Common` package
+in `../packages` (the shared library of the G2806 apps; it brings the Windows App SDK).
 
 ```powershell
 # Fast compile check
@@ -91,7 +91,7 @@ to trust it. Icons are generated from `Assets/dysoncontrol.svg` with
 - **Cloud fallback**: for firmware that refuses local clients, MQTT over a secure
   WebSocket to Dyson's AWS IoT endpoint, as [hass-dyson](https://github.com/cmgrayb/hass-dyson) does.
 - The MQTT client, mDNS discovery and WebSocket transport are built in, so the
-  package needs nothing beyond the Windows App SDK.
+  package needs no third-party network library.
 
 Notes for contributors and AI agents are in [AGENTS.md](AGENTS.md).
 
@@ -99,4 +99,3 @@ Notes for contributors and AI agents are in [AGENTS.md](AGENTS.md).
 
 - Oscillation rotation speed cannot be changed: Dyson does not expose it.
 - Startup, shutdown and sleep rules only run while Airloop is running (start it with Windows).
-- The interface is in English only for now.

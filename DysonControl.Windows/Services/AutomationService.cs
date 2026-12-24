@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace DysonControl.Windows.Services;
 
 /// <summary>
@@ -9,22 +7,58 @@ namespace DysonControl.Windows.Services;
 /// App rules stack per fan. The state before the first rule is kept, the
 /// newest running rule wins, and when the last one ends the fan goes back
 /// to that state (or off, or stays, as the rule says).
+///
+/// What a fan still has to be told is kept as its <see cref="Work"/> until the
+/// fan takes it. A fan that is not connected gets it when it comes back, if it
+/// still holds by then: each new event replaces the work before it.
 /// </summary>
-public sealed class AutomationService
+public sealed partial class AutomationService(
+    Func<IReadOnlyList<DysonConnection>> fans,
+    Func<AutomationSettings> settings,
+    Action save,
+    Func<HashSet<string>> runningProcesses,
+    TimeProvider time)
 {
-    public static AutomationService Instance { get; } = new();
+    /// <summary>
+    /// Sends per piece of work, at most one each time the fan starts to answer. A
+    /// second one only helps when the first was lost while the fan was away; one
+    /// that ignores it three times will not take the fourth.
+    /// </summary>
+    internal const int MaxAttempts = 3;
+
+    /// <summary>An app closed this long ago: changing the fan now would only be a surprise.</summary>
+    internal static readonly TimeSpan ClosingExpires = TimeSpan.FromMinutes(10);
+
+    /// <summary>One thing to do on one fan.</summary>
+    /// <param name="Action">Null puts the fan back as it was (<see cref="FanStack.Baseline"/>).</param>
+    private sealed record Work(AppRule Rule, FanAction? Action, bool Closing, DateTimeOffset Since)
+    {
+        public int Attempts;
+        public (DysonConnection Fan, int Contact)? Tried;
+    }
 
     private sealed class FanStack
     {
-        public FanAction? Baseline;
+        public FanSnapshot? Baseline;
         public readonly List<AppRule> Active = [];
+        public Work? Work;
+
+        /// <summary>A rule reached this fan and it has not been let go yet.</summary>
+        public bool Touched;
+
+        public void Release()
+        {
+            Baseline = null;
+            Work = null;
+            Touched = false;
+        }
     }
 
     private readonly Dictionary<string, FanStack> _stacks = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AppRule> _active = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Timer? _timer;
-    private DateTime _lastWake;
+    private string? _lastTickError;
 
     /// <summary>Raised when a rule starts or stops applying, on a background thread.</summary>
     public event Action? ActiveChanged;
@@ -41,7 +75,7 @@ public sealed class AutomationService
         Applied?.Invoke(LastActivity);
     }
 
-    private AutomationSettings Settings => SettingsService.Instance.Settings.Automation;
+    private AutomationSettings Settings => settings();
 
     public bool IsActive(AppRule rule) { lock (_active) return _active.ContainsKey(rule.Id); }
 
@@ -50,51 +84,66 @@ public sealed class AutomationService
     public async Task SetPausedAsync(bool paused)
     {
         Settings.Paused = paused;
-        SettingsService.Instance.Save();
-        if (paused)
-            await ReleaseAllAsync();
-        else
-            await TickAsync();
+        save();
+        SafeLog.Write(paused ? "Automations: paused" : "Automations: resumed");
+        await UpdateAsync(releaseFirst: false);
     }
 
     /// <summary>
     /// Call after a rule was added, edited or removed. Running rules are let
     /// go and picked up again, so an edited action applies at once.
     /// </summary>
-    public async Task RulesChangedAsync()
-    {
-        await ReleaseAllAsync();
-        await TickAsync(force: true);
-    }
+    public Task RulesChangedAsync() => UpdateAsync(releaseFirst: true);
 
     // ------------------------------------------------------------ app rules
 
-    private async Task TickAsync(bool force = false)
+    /// <summary>The timer's turn; skipped while the previous one is still waiting for a fan.</summary>
+    internal async Task TickAsync()
     {
-        if (!await _gate.WaitAsync(force ? 5000 : 0))
+        if (!await _gate.WaitAsync(0))
             return;
+        await RunAsync(releaseFirst: false);
+    }
+
+    private async Task UpdateAsync(bool releaseFirst)
+    {
+        await _gate.WaitAsync();
+        await RunAsync(releaseFirst);
+    }
+
+    /// <summary>With <see cref="_gate"/> held, which it releases.</summary>
+    private async Task RunAsync(bool releaseFirst)
+    {
         try
         {
-            var rules = Settings.AppRules;
-            HashSet<string> running = Settings.Paused || rules.Count == 0 ? [] : RunningProcessNames();
+            var rules = Settings.AppRules.ToList();
+            HashSet<string> running = Settings.Paused || rules.Count == 0 ? [] : runningProcesses();
 
-            // Ended first, so a hand-over between two apps restores nothing in between.
-            foreach (var rule in ActiveRules().ToList())
+            // Ended first. What they leave to do is replaced by a rule that starts now, so a
+            // hand-over between two apps restores nothing in between.
+            foreach (var rule in ActiveRules())
             {
                 var current = rules.FirstOrDefault(r => r.Id == rule.Id);
-                if (current is null || !current.Enabled || Settings.Paused || !running.Contains(current.Process))
-                    await DeactivateAsync(rule);
+                if (releaseFirst || current is null || !current.Enabled || Settings.Paused || !running.Contains(current.Process))
+                    Close(rule);
             }
 
             foreach (var rule in rules)
             {
                 if (rule.Enabled && !Settings.Paused && running.Contains(rule.Process) && !IsActive(rule))
-                    await ActivateAsync(rule);
+                    Open(rule);
             }
+
+            await Task.WhenAll(_stacks.Select(s => WorkOnAsync(s.Key, s.Value)));
+            _lastTickError = null;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Automation] Tick failed: {ex.Message}");
+            // This runs every 2 s: the same failure is written once.
+            var error = SafeLog.Describe(ex);
+            if (error != _lastTickError)
+                SafeLog.Failure("Automations: the app rules could not be checked", ex);
+            _lastTickError = error;
         }
         finally
         {
@@ -102,103 +151,131 @@ public sealed class AutomationService
         }
     }
 
-    private IEnumerable<AppRule> ActiveRules()
+    private List<AppRule> ActiveRules()
     {
         lock (_active)
             return _active.Values.ToList();
     }
 
-    private static HashSet<string> RunningProcessNames()
-    {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var process in Process.GetProcesses())
-        {
-            try { names.Add(process.ProcessName); } catch { }
-            finally { process.Dispose(); }
-        }
-        return names;
-    }
-
-    private async Task ActivateAsync(AppRule rule)
+    private void Open(AppRule rule)
     {
         lock (_active) _active[rule.Id] = rule;
-        ActiveChanged?.Invoke();
+        SafeLog.Write($"{LogName(rule)}: its app is running");
 
         foreach (var fan in Targets(rule.DeviceSerial))
         {
-            var stack = StackFor(fan);
-            if (stack.Active.Count == 0)
-            {
-                // The fan may still be connecting (the app just started).
-                await fan.WaitUntilReadyAsync(TimeSpan.FromSeconds(30));
-                stack.Baseline = fan.State.HasState ? fan.Snapshot() : null;
-            }
+            if (!_stacks.TryGetValue(fan.Device.Serial, out var stack))
+                _stacks[fan.Device.Serial] = stack = new FanStack();
             stack.Active.RemoveAll(r => r.Id == rule.Id);
             stack.Active.Add(rule);
-            if (await fan.ApplyAsync(rule.OnStart))
-                Report($"{rule.DisplayName} opened: {rule.OnStart.Describe().ToLowerInvariant()} on {fan.Device.Name}");
+            stack.Work = new Work(rule, rule.OnStart, Closing: false, time.GetUtcNow());
         }
+        ActiveChanged?.Invoke();
     }
 
-    private async Task DeactivateAsync(AppRule rule)
+    private void Close(AppRule rule)
     {
         lock (_active) _active.Remove(rule.Id);
-        ActiveChanged?.Invoke();
+        SafeLog.Write($"{LogName(rule)}: ended");
 
-        foreach (var (serial, stack) in _stacks.ToList())
+        foreach (var stack in _stacks.Values)
         {
             if (stack.Active.RemoveAll(r => r.Id == rule.Id) == 0)
-                continue;
-            var fan = DeviceManager.Instance.Connections.FirstOrDefault(c => c.Device.Serial == serial);
-            if (fan is null)
                 continue;
 
             if (stack.Active.Count > 0)
             {
                 // Another app's rule is still running: it takes over.
-                await fan.ApplyAsync(stack.Active[^1].OnStart);
-                continue;
+                stack.Work = new Work(stack.Active[^1], stack.Active[^1].OnStart, Closing: false, time.GetUtcNow());
             }
-
-            var back = rule.OnClose switch
+            else if (!stack.Touched || rule.OnClose == CloseBehavior.Nothing
+                     || (rule.OnClose == CloseBehavior.Restore && stack.Baseline is null))
             {
-                CloseBehavior.Restore => stack.Baseline,
-                CloseBehavior.TurnOff => new FanAction { Power = false },
-                _ => null,
-            };
-            stack.Baseline = null;
-            if (back is not null && await fan.ApplyAsync(back))
-                Report($"{rule.DisplayName} closed: {(rule.OnClose == CloseBehavior.Restore ? "restored" : "turned off")} {fan.Device.Name}");
+                // The rule never got to the fan, or wants nothing at the end.
+                stack.Release();
+            }
+            else
+            {
+                var action = rule.OnClose == CloseBehavior.TurnOff ? new FanAction { Power = false } : null;
+                stack.Work = new Work(rule, action, Closing: true, time.GetUtcNow());
+            }
         }
+        ActiveChanged?.Invoke();
     }
 
-    private async Task ReleaseAllAsync()
+    /// <summary>Tells one fan what is pending for it, if it is connected.</summary>
+    private async Task WorkOnAsync(string serial, FanStack stack)
     {
-        await _gate.WaitAsync();
-        try
+        if (stack.Work is not { } work)
+            return;
+        if (work.Closing && time.GetUtcNow() - work.Since > ClosingExpires)
         {
-            foreach (var rule in ActiveRules().ToList())
-                await DeactivateAsync(rule);
+            SafeLog.Write($"{LogName(work.Rule)}: the fan was away too long, it is left as it is");
+            stack.Release();
+            return;
         }
-        finally
+
+        var fan = fans().FirstOrDefault(c => c.Device.Serial.Equals(serial, StringComparison.OrdinalIgnoreCase));
+        if (fan is not { IsReady: true })
+            return;
+        var now = (fan, fan.Contact);
+        if (work.Tried == now)
+            return;
+
+        if (!work.Closing)
+            stack.Baseline ??= fan.Snapshot();
+        stack.Touched = true;
+        var result = work.Action is { } action ? await fan.ApplyAsync(action) : await fan.RestoreAsync(stack.Baseline!);
+        SafeLog.Write($"{LogName(work.Rule)}: {(work.Closing ? "closing" : "opening")} action: {result}");
+
+        if (result == ApplyResult.NotReady)
+            return;         // the connection went away: again when it is back
+        if (result == ApplyResult.NotConfirmed)
         {
-            _gate.Release();
+            work.Tried = now;
+            if (++work.Attempts == 1)
+                Report(Loc.GetFormat("Activity_NotConfirmed", work.Rule.DisplayName, fan.Device.Name));
+            if (work.Attempts < MaxAttempts)
+                return;
         }
+        else
+        {
+            Report(!work.Closing
+                ? Loc.GetFormat("Activity_Opened", work.Rule.DisplayName, work.Rule.OnStart.Describe().ToLowerInvariant(), fan.Device.Name)
+                : Loc.GetFormat(work.Action is null ? "Activity_ClosedRestored" : "Activity_ClosedTurnedOff", work.Rule.DisplayName, fan.Device.Name));
+        }
+
+        if (work.Closing)
+            stack.Release();
+        else
+            stack.Work = null;
     }
 
-    private FanStack StackFor(DysonConnection fan)
-    {
-        if (!_stacks.TryGetValue(fan.Device.Serial, out var stack))
-            _stacks[fan.Device.Serial] = stack = new FanStack();
-        return stack;
-    }
+    /// <summary>For the log: tells rules apart without naming the app.</summary>
+    private static string LogName(AppRule rule) => $"App rule {rule.Id[..Math.Min(4, rule.Id.Length)]}";
 
-    private static List<DysonConnection> Targets(string? serial) =>
-        DeviceManager.Instance.Connections
+    private List<DysonConnection> Targets(string? serial) =>
+        fans()
             .Where(c => serial is null || c.Device.Serial.Equals(serial, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
     // ------------------------------------------------------------ PC events
+
+    private bool _suspended;
+
+    /// <summary>What still waits for a connection after a wake, an unlock or a startup.</summary>
+    private readonly Dictionary<PcEvent, CancellationTokenSource> _waiting = [];
+
+    /// <summary>
+    /// How long Windows can be kept waiting. For a suspend it grants about
+    /// two seconds before it stops the app in the middle of whatever it does.
+    /// </summary>
+    internal static TimeSpan LeavingLimit(PcEvent e) => e switch
+    {
+        PcEvent.Sleep => TimeSpan.FromSeconds(1.5),
+        PcEvent.Lock => TimeSpan.FromSeconds(2),
+        _ => TimeSpan.FromSeconds(4),
+    };
 
     /// <summary>
     /// Shutdown, sleep and lock happen now or never: the fan must get the
@@ -207,46 +284,99 @@ public sealed class AutomationService
     /// </summary>
     public void OnPcEvent(PcEvent e)
     {
+        // Windows announces one suspend, and one resume, several times (a broadcast and a
+        // registered notification; automatic, then user present). The first one counts.
+        if (e == PcEvent.Sleep)
+        {
+            if (_suspended) return;
+            _suspended = true;
+        }
+        else if (e == PcEvent.Wake)
+        {
+            if (!_suspended) return;
+            _suspended = false;
+        }
+
+        // What an earlier event still waits to do no longer holds once the PC goes the other way.
+        if (e is PcEvent.Shutdown or PcEvent.Sleep)
+            Forget(PcEvent.Startup, PcEvent.Wake, PcEvent.Unlock);
+        else if (e == PcEvent.Lock)
+            Forget(PcEvent.Unlock);
+
         if (e == PcEvent.Wake)
         {
-            // Resume arrives twice (automatic, then user present).
-            if (DateTime.UtcNow - _lastWake < TimeSpan.FromSeconds(20)) return;
-            _lastWake = DateTime.UtcNow;
-            foreach (var fan in DeviceManager.Instance.Connections)
+            // The old connections did not survive the sleep, even if nothing has noticed yet.
+            foreach (var fan in fans())
                 fan.Reconnect();
         }
 
         var rule = Settings.For(e);
-        if (!rule.Enabled || Settings.Paused || rule.Action.IsEmpty)
+        bool runs = rule.Enabled && !Settings.Paused && !rule.Action.IsEmpty;
+        SafeLog.Write($"PC event: {e}{(runs ? "" : Settings.Paused ? " (automations paused)" : " (no rule)")}");
+        if (!runs)
             return;
 
-        bool leaving = e is PcEvent.Shutdown or PcEvent.Sleep or PcEvent.Lock;
-        var work = Task.Run(async () =>
+        if (e is PcEvent.Shutdown or PcEvent.Sleep or PcEvent.Lock)
         {
-            foreach (var fan in Targets(rule.DeviceSerial))
-            {
-                if (!leaving && !await fan.WaitUntilReadyAsync(TimeSpan.FromSeconds(90)))
-                    continue;
-                if (await fan.ApplyAsync(rule.Action))
-                    Report($"{Label(e)}: {rule.Action.Describe().ToLowerInvariant()} on {fan.Device.Name}");
-            }
-        });
+            using var limit = new CancellationTokenSource();
+            var token = limit.Token;
+            var work = Task.Run(() => Task.WhenAll(Targets(rule.DeviceSerial).Select(fan => RunPcRuleAsync(e, rule, fan, token))));
+            // Blocks the window's thread on purpose: when it returns, Windows goes on.
+            if (!work.Wait(LeavingLimit(e)))
+                SafeLog.Write($"PC event: {e}: no confirmation in time");
+            limit.Cancel();
+            return;
+        }
 
-        if (leaving)
+        var cancel = new CancellationTokenSource();
+        lock (_waiting)
+            _waiting[e] = cancel;
+        _ = Task.Run(() => Task.WhenAll(Targets(rule.DeviceSerial).Select(async fan =>
         {
-            // Publishing is a few milliseconds; the wait only covers a slow network.
-            try { work.Wait(TimeSpan.FromSeconds(e == PcEvent.Lock ? 2 : 4)); } catch { }
+            if (await fan.WaitUntilReadyAsync(TimeSpan.FromSeconds(90), cancel.Token))
+                await RunPcRuleAsync(e, rule, fan, cancel.Token);
+            else
+                SafeLog.Write($"PC event: {e}: {(cancel.IsCancellationRequested ? "no longer holds" : "the fan did not connect in time")}");
+        })));
+    }
+
+    private void Forget(params PcEvent[] events)
+    {
+        lock (_waiting)
+        {
+            foreach (var e in events)
+            {
+                if (_waiting.Remove(e, out var cancel))
+                    cancel.Cancel();
+            }
+        }
+    }
+
+    private async Task RunPcRuleAsync(PcEvent e, PcEventRule rule, DysonConnection fan, CancellationToken ct)
+    {
+        try
+        {
+            var result = await fan.ApplyAsync(rule.Action, ct);
+            SafeLog.Write($"PC event: {e}: {result}");
+            if (result == ApplyResult.Done)
+                Report(Loc.GetFormat("Activity_PcEvent", Label(e), rule.Action.Describe().ToLowerInvariant(), fan.Device.Name));
+            else if (result == ApplyResult.NotConfirmed)
+                Report(Loc.GetFormat("Activity_NotConfirmed", Label(e), fan.Device.Name));
+        }
+        catch (Exception ex)
+        {
+            SafeLog.Failure($"PC event: {e}", ex);
         }
     }
 
     public static string Label(PcEvent e) => e switch
     {
-        PcEvent.Startup => "When Windows starts",
-        PcEvent.Shutdown => "When the PC shuts down or you sign out",
-        PcEvent.Sleep => "When the PC goes to sleep",
-        PcEvent.Wake => "When the PC wakes up",
-        PcEvent.Lock => "When you lock the PC",
-        PcEvent.Unlock => "When you unlock the PC",
+        PcEvent.Startup => Loc.Get("PcEvent_Startup"),
+        PcEvent.Shutdown => Loc.Get("PcEvent_Shutdown"),
+        PcEvent.Sleep => Loc.Get("PcEvent_Sleep"),
+        PcEvent.Wake => Loc.Get("PcEvent_Wake"),
+        PcEvent.Lock => Loc.Get("PcEvent_Lock"),
+        PcEvent.Unlock => Loc.Get("PcEvent_Unlock"),
         _ => e.ToString(),
     };
 }

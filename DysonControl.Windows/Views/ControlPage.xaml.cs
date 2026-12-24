@@ -62,8 +62,8 @@ public sealed partial class ControlPage : Page
         DevicePanel.Visibility = _device is null ? Visibility.Collapsed : Visibility.Visible;
         if (_device is null)
         {
-            DeviceNameText.Text = "Control";
-            DeviceModelText.Text = "Your Dyson, from the PC";
+            DeviceNameText.Text = Loc.Get("Control_Title");
+            DeviceModelText.Text = Loc.Get("Control_Subtitle");
             return;
         }
 
@@ -89,37 +89,44 @@ public sealed partial class ControlPage : Page
     private void Render()
     {
         if (_device is null) return;
-        var s = _device.State;
-        var connected = _device.Status == ConnectionStatus.Connected;
+        // What the fan last said is only shown while it still answers.
+        var live = _device.IsReady;
+        var s = live ? _device.State : new DeviceState(_device.State.Family);
 
         _updating = true;
         try
         {
-            RenderStatus(connected);
+            RenderStatus();
 
             PowerToggle.IsOn = s.IsOn;
-            PowerTitle.Text = !connected && !s.HasState ? "Not connected"
-                : !s.IsOn ? "Off"
-                : s.IsAuto ? "On · Auto"
-                : s.Speed is int sp ? $"On · Speed {sp}" : "On";
+            PowerTitle.Text = !live ? _device.Status switch
+                {
+                    ConnectionStatus.NotResponding => Loc.Get("Common_NotResponding"),
+                    ConnectionStatus.Connected or ConnectionStatus.Connecting or ConnectionStatus.Searching => Loc.Get("Common_Connecting"),
+                    _ => Loc.Get("Control_NotConnected"),
+                }
+                : !s.IsOn ? Loc.Get("Control_PowerOff")
+                : s.IsAuto ? Loc.Get("Control_PowerOnAuto")
+                : s.Speed is int sp ? Loc.GetFormat("Control_PowerOnSpeed", sp) : Loc.Get("Control_PowerOn");
             FanGlyph.Foreground = s.IsOn
-                ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
-                : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+                ? Ui.Brush("AccentTextFillColorPrimaryBrush")
+                : Ui.Brush("TextFillColorSecondaryBrush");
 
             AutoToggle.IsOn = s.IsAuto;
             if (s.Speed is int speed && DateTime.UtcNow > _speedEditUntil)
                 SpeedSlider.Value = speed;
-            SpeedValue.Text = s.IsAuto ? "Auto" : s.Speed?.ToString(CultureInfo.CurrentCulture) ?? "–";
+            SpeedValue.Text = s.IsAuto ? Loc.Get("Control_SpeedAuto") : s.Speed?.ToString(CultureInfo.CurrentCulture) ?? "–";
 
             OscillationToggle.IsOn = s.IsOscillating;
-            RenderOscillation(s);
+            if (live)
+                RenderOscillation(s);
 
             DirectionToggle.IsOn = s.IsFrontAirflow;
             NightToggle.IsOn = s.IsNightMode;
             MonitoringToggle.IsOn = s.IsContinuousMonitoring;
 
             var sleep = s.SleepTimerMinutes;
-            SleepDesc.Text = sleep is int m ? $"Turns off in {FormatMinutes(m)}" : "Turn off after a while";
+            SleepDesc.Text = sleep is int m ? Loc.GetFormat("Control_SleepIn", FormatMinutes(m)) : Loc.Get("Control_SleepIdle");
             // The device counts down, so only "off" is matched exactly; a
             // running timer keeps whatever was last picked.
             if (sleep is null)
@@ -139,21 +146,21 @@ public sealed partial class ControlPage : Page
                 SelectByTag(HumidityTargetCombo, s.HumidityTarget);
             }
 
-            var filter = s.HepaFilterPercent is int hepa ? $"Filter {hepa}%"
-                : s.FilterHoursLeft is int hours ? $"Filter {hours} h left" : null;
+            var filter = s.HepaFilterPercent is int hepa ? Loc.GetFormat("Control_FilterPercent", hepa)
+                : s.FilterHoursLeft is int hours ? Loc.GetFormat("Control_FilterHours", hours) : null;
             FilterChip.Text = filter ?? "";
             FilterChipBorder.Visibility = filter is null ? Visibility.Collapsed : Visibility.Visible;
 
-            RenderMetrics(s);
+            RenderMetrics(s, live);
 
             // Controls stay visible but inert while there is no session.
             foreach (var control in new Control[] { PowerToggle, AutoToggle, SpeedSlider, OscillationToggle, CenterSlider, WidthSlider,
                          DirectionToggle, NightToggle, SleepCombo, MonitoringToggle, HeatToggle, HeatTarget,
                          HumidifyToggle, HumidityAutoToggle, HumidityTargetCombo })
-                control.IsEnabled = connected;
-            SpeedSlider.IsEnabled = connected && !s.IsAuto;
+                control.IsEnabled = live;
+            SpeedSlider.IsEnabled = live && !s.IsAuto;
             foreach (var preset in PresetButtons.Children.OfType<ToggleButton>())
-                preset.IsEnabled = connected;
+                preset.IsEnabled = live;
         }
         finally
         {
@@ -161,75 +168,85 @@ public sealed partial class ControlPage : Page
         }
     }
 
-    private void RenderStatus(bool connected)
+    private void RenderStatus()
     {
         var device = _device!;
         StatusChip.Text = device.Status switch
         {
-            ConnectionStatus.Connected => "Connected",
-            ConnectionStatus.Searching => "Searching",
-            ConnectionStatus.Connecting => "Connecting",
-            ConnectionStatus.AuthFailed => "Sign-in needed",
-            ConnectionStatus.NoCredentials => "No credentials",
-            ConnectionStatus.Unreachable => "Offline",
-            _ => "Disconnected",
+            ConnectionStatus.Connected => Loc.Get("Common_Connected"),
+            ConnectionStatus.NotResponding => Loc.Get("Common_NotResponding"),
+            ConnectionStatus.Searching => Loc.Get("Control_StatusSearching"),
+            ConnectionStatus.Connecting => Loc.Get("Common_Connecting"),
+            ConnectionStatus.AuthFailed => Loc.Get("Control_StatusAuthFailed"),
+            ConnectionStatus.NoCredentials => Loc.Get("Control_StatusNoCredentials"),
+            ConnectionStatus.Unreachable => Loc.Get("Common_Offline"),
+            _ => Loc.Get("Control_StatusDisconnected"),
         };
-        StatusDot.Fill = (Brush)Application.Current.Resources[device.Status switch
+        StatusDot.Fill = Ui.Brush(device.Status switch
         {
             ConnectionStatus.Connected => "SystemFillColorSuccessBrush",
-            ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials or ConnectionStatus.Unreachable => "SystemFillColorCriticalBrush",
+            ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials or ConnectionStatus.Unreachable or ConnectionStatus.NotResponding => "SystemFillColorCriticalBrush",
             _ => "SystemFillColorCautionBrush",
-        }];
-        HostChip.Text = device.IsCloud && device.Status == ConnectionStatus.Connected ? "Via Dyson cloud"
+        });
+        HostChip.Text = device.IsCloud && device.Status == ConnectionStatus.Connected ? Loc.Get("Control_ViaCloud")
             : string.IsNullOrEmpty(device.Device.Host) ? device.Device.Serial : device.Device.Host;
 
-        var problem = device.Status is ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials or ConnectionStatus.Unreachable;
-        StatusBar.IsOpen = problem;
-        if (problem)
+        var (severity, title, message) = device.Status switch
         {
-            StatusBar.Severity = device.Status == ConnectionStatus.Unreachable ? InfoBarSeverity.Warning : InfoBarSeverity.Error;
-            StatusBar.Title = device.Status == ConnectionStatus.Unreachable ? "Can't reach the device" : "The device needs new credentials";
-            StatusBar.Message = (device.StatusDetail ?? "") + (device.Status == ConnectionStatus.Unreachable ? " Retrying automatically." : "");
+            ConnectionStatus.Unreachable => (InfoBarSeverity.Warning, Loc.Get("Control_CantReach"),
+                Loc.GetFormat("Control_Retrying", device.StatusDetail ?? "").TrimStart()),
+            ConnectionStatus.NotResponding => (InfoBarSeverity.Warning, Loc.Get("Control_NotRespondingTitle"),
+                device.LastHeardAt is { } heard ? Loc.GetFormat("Control_NotRespondingSince", heard.ToLocalTime()) : Loc.Get("Control_NotRespondingHint")),
+            ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials =>
+                (InfoBarSeverity.Error, Loc.Get("Control_NeedsCredentials"), device.StatusDetail ?? ""),
+            _ => (InfoBarSeverity.Informational, "", ""),
+        };
+        StatusBar.IsOpen = title.Length > 0;
+        if (StatusBar.IsOpen)
+        {
+            StatusBar.Severity = severity;
+            StatusBar.Title = title;
+            StatusBar.Message = message;
         }
     }
 
-    private void RenderMetrics(DeviceState s)
+    private void RenderMetrics(DeviceState s, bool live)
     {
         var metrics = new List<Metric>();
         var product = _device!.Product;
 
         if (product.Family == DysonFamily.Link)
         {
-            if (s.Dust is int dust) metrics.Add(Make("Dust", dust.ToString(CultureInfo.CurrentCulture), "/10", Grade(dust, 3, 6, 8)));
-            if (s.Voc is double vocLink) metrics.Add(Make("VOC", vocLink.ToString("0", CultureInfo.CurrentCulture), "/10", Grade(vocLink, 3, 6, 8)));
+            if (s.Dust is int dust) metrics.Add(Make(Loc.Get("Metric_Dust"), dust.ToString(CultureInfo.CurrentCulture), "/10", Grade(dust, 3, 6, 8)));
+            if (s.Voc is double vocLink) metrics.Add(Make(Loc.Get("Metric_Voc"), vocLink.ToString("0", CultureInfo.CurrentCulture), "/10", Grade(vocLink, 3, 6, 8)));
         }
         else
         {
             if (s.Pm25 is int pm25) metrics.Add(Make("PM2.5", pm25.ToString(CultureInfo.CurrentCulture), "µg/m³", Grade(pm25, 35, 53, 70)));
             if (s.Pm10 is int pm10) metrics.Add(Make("PM10", pm10.ToString(CultureInfo.CurrentCulture), "µg/m³", Grade(pm10, 50, 75, 100)));
-            if (s.Voc is double voc) metrics.Add(Make("VOC", voc.ToString("0.#", CultureInfo.CurrentCulture), "index", Grade(voc, 3, 6, 8)));
-            if (product.HasNo2 && s.No2 is double no2) metrics.Add(Make("NO₂", no2.ToString("0.#", CultureInfo.CurrentCulture), "index", Grade(no2, 3, 6, 8)));
+            if (s.Voc is double voc) metrics.Add(Make(Loc.Get("Metric_Voc"), voc.ToString("0.#", CultureInfo.CurrentCulture), Loc.Get("Metric_Index"), Grade(voc, 3, 6, 8)));
+            if (product.HasNo2 && s.No2 is double no2) metrics.Add(Make(Loc.Get("Metric_No2"), no2.ToString("0.#", CultureInfo.CurrentCulture), Loc.Get("Metric_Index"), Grade(no2, 3, 6, 8)));
             if (product.HasFormaldehyde && s.Formaldehyde is double hcho)
-                metrics.Add(Make("Formaldehyde", hcho.ToString("0.000", CultureInfo.CurrentCulture), "mg/m³", Grade(hcho, 0.099, 0.299, 0.499)));
+                metrics.Add(Make(Loc.Get("Metric_Formaldehyde"), hcho.ToString("0.000", CultureInfo.CurrentCulture), "mg/m³", Grade(hcho, 0.099, 0.299, 0.499)));
         }
 
-        if (s.TemperatureCelsius is double temp) metrics.Add(Make("Temperature", temp.ToString("0.0", CultureInfo.CurrentCulture), "°C", -1));
-        if (s.Humidity is int hum) metrics.Add(Make("Humidity", hum.ToString(CultureInfo.CurrentCulture), "%", -1));
+        if (s.TemperatureCelsius is double temp) metrics.Add(Make(Loc.Get("Metric_Temperature"), temp.ToString("0.0", CultureInfo.CurrentCulture), "°C", -1));
+        if (s.Humidity is int hum) metrics.Add(Make(Loc.Get("Metric_Humidity"), hum.ToString(CultureInfo.CurrentCulture), "%", -1));
 
         MetricsRepeater.ItemsSource = metrics;
 
         var worst = metrics.Count == 0 ? -1 : WorstGrade;
         AirSummary.Text = metrics.Count == 0
-            ? (s.IsContinuousMonitoring || s.IsOn ? "Waiting for sensor data…" : "Sensors are off. Turn on the fan or continuous monitoring.")
+            ? !live ? Loc.Get("Air_NotCurrent") : (s.IsContinuousMonitoring || s.IsOn ? Loc.Get("Air_Waiting") : Loc.Get("Air_SensorsOff"))
             : worst switch
             {
-                0 => "Air quality is good",
-                1 => "Air quality is fair",
-                2 => "Air quality is poor",
-                3 => "Air quality is very poor",
-                _ => "Room conditions",
+                0 => Loc.Get("Air_Good"),
+                1 => Loc.Get("Air_Fair"),
+                2 => Loc.Get("Air_Poor"),
+                3 => Loc.Get("Air_VeryPoor"),
+                _ => Loc.Get("Air_Room"),
             };
-        SensorsUpdated.Text = s.LastSensorsAt is { } at ? $"Updated {at:t}" : "";
+        SensorsUpdated.Text = _device!.State.LastSensorsAt is { } at ? Loc.GetFormat("Air_Updated", at) : "";
         WorstGrade = -1;
     }
 
@@ -240,13 +257,13 @@ public sealed partial class ControlPage : Page
         WorstGrade = Math.Max(WorstGrade, grade);
         var (text, key) = grade switch
         {
-            0 => ("Good", "SystemFillColorSuccessBrush"),
-            1 => ("Fair", "SystemFillColorCautionBrush"),
-            2 => ("Poor", "SystemFillColorCriticalBrush"),
-            3 => ("Very poor", "SystemFillColorCriticalBrush"),
+            0 => (Loc.Get("Grade_Good"), "SystemFillColorSuccessBrush"),
+            1 => (Loc.Get("Grade_Fair"), "SystemFillColorCautionBrush"),
+            2 => (Loc.Get("Grade_Poor"), "SystemFillColorCriticalBrush"),
+            3 => (Loc.Get("Grade_VeryPoor"), "SystemFillColorCriticalBrush"),
             _ => ("", "TextFillColorSecondaryBrush"),
         };
-        return new Metric(label, value, unit, text, (Brush)Application.Current.Resources[key]);
+        return new Metric(label, value, unit, text, Ui.Brush(key));
     }
 
     /// <summary>Dyson app bands: up to good, fair, poor, then very poor.</summary>
@@ -321,16 +338,16 @@ public sealed partial class ControlPage : Page
                 : !s.IsBreeze && int.TryParse((string)button.Tag, out var preset) && Math.Abs(preset - width) <= 2 && Math.Abs(center - 180) <= 3;
         }
 
-        OscillationDesc.Text = !s.IsOscillating ? "Sweep the airflow across the room"
-            : s.IsBreeze ? "Breeze: sweep and speed vary like a natural breeze"
-            : $"Sweeping {width}° from {low}° to {high}°";
+        OscillationDesc.Text = !s.IsOscillating ? Loc.Get("Oscillation_Off")
+            : s.IsBreeze ? Loc.Get("Oscillation_Breeze")
+            : Loc.GetFormat("Oscillation_Sweeping", width, low, high);
     }
 
     /// <summary>Labels and the wedge drawn on the top-down sketch; 180° points to the front.</summary>
     private void ShowRange(int low, int high)
     {
         int center = (low + high) / 2;
-        CenterText.Text = Math.Abs(center - 180) <= 3 ? "ahead" : center < 180 ? $"{180 - center}° right" : $"{center - 180}° left";
+        CenterText.Text = Math.Abs(center - 180) <= 3 ? Loc.Get("Oscillation_Ahead") : center < 180 ? Loc.GetFormat("Oscillation_Right", 180 - center) : Loc.GetFormat("Oscillation_Left", center - 180);
         WidthText.Text = $"{high - low}°";
 
         const double c = 56, r = 52;

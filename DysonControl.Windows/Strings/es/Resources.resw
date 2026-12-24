@@ -286,6 +286,15 @@
   <data name="Activity_ClosedRestored" xml:space="preserve"><value>{0} se cerró: se restauró {1}</value></data>
   <data name="Activity_ClosedTurnedOff" xml:space="preserve"><value>{0} se cerró: se apagó {1}</value></data>
   <data name="Activity_PcEvent" xml:space="preserve"><value>{0}: {1} en {2}</value></data>
+  <data name="Activity_NotConfirmed" xml:space="preserve"><value>{0}: {1} no confirmó el cambio</value></data>
+  <data name="Common_NotResponding" xml:space="preserve"><value>No responde</value></data>
+  <data name="Control_NotRespondingTitle" xml:space="preserve"><value>El ventilador no responde</value></data>
+  <data name="Control_NotRespondingHint" xml:space="preserve"><value>Comprueba que esté enchufado y tenga Wi-Fi.</value></data>
+  <data name="Control_NotRespondingSince" xml:space="preserve"><value>Última respuesta: {0:g}. Comprueba que esté enchufado y tenga Wi-Fi.</value></data>
+  <data name="Air_NotCurrent" xml:space="preserve"><value>Sin datos actuales</value></data>
+  <data name="TrayMenu_SignIn.Text" xml:space="preserve"><value>Volver a iniciar sesión en Dyson</value></data>
+  <data name="SignIn_Title" xml:space="preserve"><value>Vuelve a iniciar sesión en Dyson</value></data>
+  <data name="SignIn_Text" xml:space="preserve"><value>Hasta entonces Airloop no llega a tu ventilador y tus reglas no hacen nada. Abre Airloop y ve a Dispositivos.</value></data>
   <data name="Tray_MenuTitle" xml:space="preserve"><value>Menú de Airloop</value></data>
   <data name="Tray_Resume" xml:space="preserve"><value>Reanudar automatizaciones</value></data>
   <data name="Tray_Pause" xml:space="preserve"><value>Pausar automatizaciones</value></data>

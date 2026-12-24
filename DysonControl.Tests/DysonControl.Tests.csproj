@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The WinUI-free part of the app. The credential locker, the settings file and DeviceManager, which join it
+         to the real account and fan, are left out on purpose: the tests cannot reach either. -->
+    <Compile Include="..\DysonControl.Windows\Models\*.cs" LinkBase="Linked\Models" />
+    <Compile Include="..\DysonControl.Windows\Services\AutomationService.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\ConnectionServices.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\DysonCloudClient.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\DysonConnection.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\SafeLog.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\SignInNotice.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Services\Mqtt\*.cs" LinkBase="Linked\Mqtt" />
+    <Compile Include="..\DysonControl.Windows\Helpers\DelayedSend.cs" LinkBase="Linked" />
+    <Compile Include="..\DysonControl.Windows\Helpers\PcEventMessages.cs" LinkBase="Linked" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The UI-free net11.0 build of the library: AppLog. -->
+    <PackageReference Include="G2806.Common" Version="0.14.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+</Project>

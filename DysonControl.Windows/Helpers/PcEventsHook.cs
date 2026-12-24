@@ -8,13 +8,6 @@ namespace DysonControl.Windows.Helpers;
 /// </summary>
 public sealed class PcEventsHook : IDisposable
 {
-    private const uint WM_QUERYENDSESSION = 0x0011;
-    private const uint WM_ENDSESSION = 0x0016;
-    private const uint WM_POWERBROADCAST = 0x0218;
-    private const uint WM_WTSSESSION_CHANGE = 0x02B1;
-    private const int PBT_APMSUSPEND = 4, PBT_APMRESUMESUSPEND = 7, PBT_APMRESUMEAUTOMATIC = 0x12;
-    private const int WTS_SESSION_LOCK = 7, WTS_SESSION_UNLOCK = 8;
-
     private readonly nint _hwnd;
     private readonly WindowMessageHook _hook;
     private readonly nint _suspendResume;
@@ -35,34 +28,33 @@ public sealed class PcEventsHook : IDisposable
     {
         switch (message)
         {
-            case WM_QUERYENDSESSION:
-                // Asks Windows for the few seconds the "turn off" command needs.
-                ShutdownBlockReasonCreate(_hwnd, Loc.Get("Tray_ShutdownReason"));
+            case PcEventMessages.WM_QUERYENDSESSION:
+                // Asks Windows for the few seconds the "turn off" command needs. An installer that
+                // only wants this app closed gets no such request: no rule runs for it.
+                if (PcEventMessages.IsSessionEnding(lParam))
+                    ShutdownBlockReasonCreate(_hwnd, Loc.Get("Tray_ShutdownReason"));
                 result = 1;
                 break;
 
-            case WM_ENDSESSION when wParam != 0 && !_shutdownHandled:
-                _shutdownHandled = true;
-                AutomationService.Instance.OnPcEvent(PcEvent.Shutdown);
-                ShutdownBlockReasonDestroy(_hwnd);
+            case PcEventMessages.WM_ENDSESSION when wParam != 0 && !_shutdownHandled:
+                if (PcEventMessages.Read(message, wParam, lParam) is { } ending)
+                {
+                    _shutdownHandled = true;
+                    AutomationService.Instance.OnPcEvent(ending);
+                    ShutdownBlockReasonDestroy(_hwnd);
+                }
                 result = 0;
                 break;
 
-            case WM_POWERBROADCAST:
-                switch ((int)wParam)
-                {
-                    case PBT_APMSUSPEND: AutomationService.Instance.OnPcEvent(PcEvent.Sleep); break;
-                    case PBT_APMRESUMESUSPEND or PBT_APMRESUMEAUTOMATIC: AutomationService.Instance.OnPcEvent(PcEvent.Wake); break;
-                }
+            case PcEventMessages.WM_POWERBROADCAST:
+                if (PcEventMessages.Read(message, wParam, lParam) is { } power)
+                    AutomationService.Instance.OnPcEvent(power);
                 result = 1;
                 break;
 
-            case WM_WTSSESSION_CHANGE:
-                switch ((int)wParam)
-                {
-                    case WTS_SESSION_LOCK: AutomationService.Instance.OnPcEvent(PcEvent.Lock); break;
-                    case WTS_SESSION_UNLOCK: AutomationService.Instance.OnPcEvent(PcEvent.Unlock); break;
-                }
+            case PcEventMessages.WM_WTSSESSION_CHANGE:
+                if (PcEventMessages.Read(message, wParam, lParam) is { } session)
+                    AutomationService.Instance.OnPcEvent(session);
                 result = 0;
                 break;
         }

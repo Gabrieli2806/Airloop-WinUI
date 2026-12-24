@@ -24,7 +24,7 @@ public sealed class MqttConnectException(byte code) : Exception(Describe(code))
 
 /// <summary>The TCP connection opened but was closed before CONNACK.</summary>
 public sealed class MqttHandshakeException(Exception inner)
-    : IOException("The device closed the connection during sign-in.", inner);
+    : IOException(Loc.Get("Mqtt_ClosedDuringSignIn"), inner);
 
 /// <summary>
 /// A small MQTT 3.1.1 / 3.1 client over TCP or any stream: CONNECT, SUBSCRIBE,
@@ -111,7 +111,7 @@ public sealed class MiniMqttClient : IAsyncDisposable
             throw new MqttHandshakeException(ex);
         }
         if (reply.type >> 4 != 2 || reply.payload.Length < 2)
-            throw new IOException("The device did not answer like an MQTT broker.");
+            throw new IOException(Loc.Get("Mqtt_NotBroker"));
         if (reply.payload[1] != 0)
             throw new MqttConnectException(reply.payload[1]);
 
@@ -184,7 +184,7 @@ public sealed class MiniMqttClient : IAsyncDisposable
             var id = BinaryPrimitives.ReadUInt16BigEndian(payload.AsSpan(offset));
             offset += 2;
             // The broker resends a QoS 1 message until it is acknowledged.
-            _ = SendAsync(0x40, [(byte)(id >> 8), (byte)(id & 0xFF)], CancellationToken.None);
+            _ = AcknowledgeAsync(id);
         }
 
         var message = payload.AsSpan(offset).ToArray();
@@ -194,7 +194,24 @@ public sealed class MiniMqttClient : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[MQTT] Handler failed: {ex.Message}");
+            // Once per connection: a handler that fails on every message must not fill the log.
+            if (!_handlerFailed)
+                SafeLog.Failure("A message from the fan could not be handled", ex);
+            _handlerFailed = true;
+        }
+    }
+
+    private bool _handlerFailed;
+
+    private async Task AcknowledgeAsync(ushort id)
+    {
+        try
+        {
+            await SendAsync(0x40, [(byte)(id >> 8), (byte)(id & 0xFF)], CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The connection is gone; the read loop reports that.
         }
     }
 
@@ -288,7 +305,9 @@ public sealed class MiniMqttClient : IAsyncDisposable
         var cts = Interlocked.Exchange(ref _cts, null);
         if (cts is not null)
         {
-            try { await SendAsync(0xE0, [], CancellationToken.None).ConfigureAwait(false); } catch { }
+            // A polite goodbye, but a dead link (after a sleep, say) must not hold up the next connection.
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+            try { await SendAsync(0xE0, [], limit.Token).ConfigureAwait(false); } catch { }
             cts.Cancel();
         }
         try { _stream?.Dispose(); } catch { }

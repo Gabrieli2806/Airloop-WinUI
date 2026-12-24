@@ -1,103 +1,44 @@
-using System.Runtime.InteropServices;
-using Microsoft.UI;
-using Microsoft.UI.Composition;
-using Microsoft.UI.Composition.SystemBackdrops;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
-using WinRT;
-using WinRT.Interop;
 
 namespace DysonControl.Windows.Views;
 
 /// <summary>
-/// The notification-area menu, built as a small WinUI window the same way
-/// as InputMapper's: acrylic, rounded, borderless, placed by the tray and
-/// closed when it loses focus. It controls the selected fan directly.
+/// The notification-area menu, a small WinUI window: acrylic, rounded, borderless, placed by the tray and
+/// closed when it loses focus (the window chrome is the library's <see cref="PopupChrome"/>). It controls
+/// the selected fan directly.
 /// </summary>
 public sealed partial class TrayMenuWindow : Window
 {
     private const double MenuWidth = 300;
-    private const int EdgeGap = 8;
 
-    private readonly IntPtr _hwnd;
-    private readonly AppWindow _appWindow;
-    private DesktopAcrylicController? _acrylic;
-    private SystemBackdropConfiguration? _backdropConfig;
     private DysonConnection? _fan;
     private bool _updating;
 
     public TrayMenuWindow()
     {
         InitializeComponent();
+        Title = Loc.Get("Tray_MenuTitle");
 
-        _hwnd = WindowNative.GetWindowHandle(this);
-        _appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
-        Title = "Airloop menu";
-
-        if (_appWindow.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.SetBorderAndTitleBar(false, false);
-            presenter.IsAlwaysOnTop = true;
-            presenter.IsResizable = false;
-            presenter.IsMinimizable = false;
-            presenter.IsMaximizable = false;
-        }
-        _appWindow.IsShownInSwitchers = false;
+        // Borderless, always on top, acrylic, rounded, themed like the main window, closes when it loses focus.
+        PopupChrome.Configure(this);
         Root.Width = MenuWidth;
 
-        // The menu follows the app's theme, like the main window.
-        Root.RequestedTheme = SettingsService.Instance.Settings.ThemeMode switch
-        {
-            "Light" => ElementTheme.Light,
-            "Dark" => ElementTheme.Dark,
-            _ => ElementTheme.Default,
-        };
-
-        StripWindowFrame();
-        RoundCorners();
-        SetUpBackdrop();
-
-        Activated += (_, args) =>
-        {
-            if (args.WindowActivationState == WindowActivationState.Deactivated) Close();
-        };
         DeviceManager.Instance.DeviceUpdated += OnDeviceUpdated;
         Closed += (_, _) =>
         {
             DeviceManager.Instance.DeviceUpdated -= OnDeviceUpdated;
-            _acrylic?.Dispose();
-            _acrylic = null;
-            _backdropConfig = null;
+            _speed.Flush();     // the menu closes as soon as it loses focus, which can be right after a change
         };
 
         _fan = DeviceManager.Instance.Selected;
         Render();
     }
 
-    public void ShowNear(int cursorX, int cursorY)
-    {
-        Activate();
-        Root.UpdateLayout();
-        Root.Measure(new global::Windows.Foundation.Size(MenuWidth, double.PositiveInfinity));
-
-        double dpi = GetDpiForWindow(_hwnd) / 96.0;
-        int width = (int)Math.Ceiling(MenuWidth * dpi);
-        int height = (int)Math.Ceiling(Math.Max(Root.DesiredSize.Height, 120) * dpi);
-        _appWindow.Resize(new SizeInt32(width, height));
-
-        var work = WorkArea(cursorX, cursorY);
-        int x = Math.Clamp(cursorX - width / 2, work.X + EdgeGap, work.X + work.Width - width - EdgeGap);
-        int y = cursorY - height - EdgeGap;
-        if (y < work.Y + EdgeGap) y = Math.Min(cursorY + EdgeGap, work.Y + work.Height - height - EdgeGap);
-        _appWindow.Move(new PointInt32(x, Math.Max(y, work.Y + EdgeGap)));
-
-        SetForegroundWindow(_hwnd);
-    }
+    public void ShowNear(PointInt32 cursor) => PopupChrome.ShowNear(this, Root, MenuWidth, cursor);
 
     private void OnDeviceUpdated(DysonConnection c)
     {
-        if (c == _fan) DispatcherQueue.TryEnqueue(Render);
+        UiThread.Post(Render);      // any fan: one of the others may need a sign-in
     }
 
     private void Render()
@@ -106,29 +47,35 @@ public sealed partial class TrayMenuWindow : Window
         try
         {
             var paused = SettingsService.Instance.Settings.Automation.Paused;
-            AutomationsText.Text = paused ? "Resume automations" : "Pause automations";
-            AutomationsState.Text = paused ? "Paused" : $"{SettingsService.Instance.Settings.Automation.AppRules.Count(r => r.Enabled)} rules";
+            AutomationsText.Text = paused ? Loc.Get("Tray_Resume") : Loc.Get("Tray_Pause");
+            AutomationsState.Text = paused ? Loc.Get("Tray_Paused") : RulesText(SettingsService.Instance.Settings.Automation.AppRules.Count(r => r.Enabled));
+
+            SignInItem.Visibility = DeviceManager.Instance.NeedsSignIn ? Visibility.Visible : Visibility.Collapsed;
 
             if (_fan is null)
             {
-                DeviceName.Text = "No device yet";
+                DeviceName.Text = Loc.Get("Tray_NoDevice");
                 PowerToggle.Visibility = SpeedRow.Visibility = OscillationItem.Visibility = NightItem.Visibility = Visibility.Collapsed;
-                StatusText.Text = "Add one in Airloop";
-                StatusDot.Fill = Brush("SystemFillColorCautionBrush");
+                StatusText.Text = Loc.Get("Tray_AddOne");
+                StatusDot.Fill = Ui.Brush("SystemFillColorCautionBrush");
                 AirChip.Visibility = Visibility.Collapsed;
                 return;
             }
 
-            var s = _fan.State;
-            bool connected = _fan.Status == ConnectionStatus.Connected;
+            // What the fan last said is only shown while it still answers.
+            bool connected = _fan.IsReady;
+            var s = connected ? _fan.State : new DeviceState(_fan.State.Family);
             DeviceName.Text = _fan.Device.Name;
-            StatusText.Text = connected ? (_fan.IsCloud ? "Connected · cloud" : "Connected") : _fan.Status switch
+            StatusText.Text = connected ? (_fan.IsCloud ? Loc.Get("Tray_ConnectedCloud") : Loc.Get("Common_Connected")) : _fan.Status switch
             {
-                ConnectionStatus.Searching or ConnectionStatus.Connecting => "Connecting",
-                _ => "Offline",
+                ConnectionStatus.Connected or ConnectionStatus.Searching or ConnectionStatus.Connecting => Loc.Get("Common_Connecting"),
+                ConnectionStatus.NotResponding => Loc.Get("Common_NotResponding"),
+                ConnectionStatus.AuthFailed => Loc.Get("Control_StatusAuthFailed"),
+                ConnectionStatus.NoCredentials => Loc.Get("Control_StatusNoCredentials"),
+                _ => Loc.Get("Common_Offline"),
             };
-            StatusDot.Fill = Brush(connected ? "SystemFillColorSuccessBrush"
-                : _fan.Status is ConnectionStatus.Searching or ConnectionStatus.Connecting ? "SystemFillColorCautionBrush"
+            StatusDot.Fill = Ui.Brush(connected ? "SystemFillColorSuccessBrush"
+                : _fan.Status is ConnectionStatus.Connected or ConnectionStatus.Searching or ConnectionStatus.Connecting ? "SystemFillColorCautionBrush"
                 : "SystemFillColorCriticalBrush");
 
             var air = s.Pm25 is int pm ? $"PM2.5 {pm}" : null;
@@ -139,8 +86,8 @@ public sealed partial class TrayMenuWindow : Window
             PowerToggle.IsOn = s.IsOn;
             AutoButton.IsChecked = s.IsAuto;
             if (s.Speed is int speed && DateTime.UtcNow > _speedEditUntil) SpeedSlider.Value = speed;
-            OscillationState.Text = s.IsOscillating ? "On" : "Off";
-            NightState.Text = s.IsNightMode ? "On" : "Off";
+            OscillationState.Text = s.IsOscillating ? Loc.Get("Common_On") : Loc.Get("Common_Off");
+            NightState.Text = s.IsNightMode ? Loc.Get("Common_On") : Loc.Get("Common_Off");
 
             foreach (var control in new Control[] { PowerToggle, SpeedSlider, AutoButton, OscillationItem, NightItem })
                 control.IsEnabled = connected;
@@ -148,10 +95,13 @@ public sealed partial class TrayMenuWindow : Window
         finally
         {
             _updating = false;
+
+            // Rows come and go with the device: the window follows the content, or the bottom rows are cut.
+            PopupChrome.Relayout(this, Root, MenuWidth);
         }
     }
 
-    private static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
+    private static string RulesText(int count) => count == 1 ? Loc.Get("Tray_RulesOne") : Loc.GetFormat("Tray_Rules", count);
 
     // ------------------------------------------------------------ actions
 
@@ -166,30 +116,20 @@ public sealed partial class TrayMenuWindow : Window
     private void Oscillation_Click(object sender, RoutedEventArgs e) => Send(f => f.SetOscillationAsync(!f.State.IsOscillating));
     private void Night_Click(object sender, RoutedEventArgs e) => Send(f => f.SetNightModeAsync(!f.State.IsNightMode));
 
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _speedTimer;
+    private readonly DelayedSend _speed = new(TimeSpan.FromMilliseconds(400), TimeProvider.System);
     private DateTime _speedEditUntil;
 
     /// <summary>Sent shortly after the slider stops moving, whether dragged, clicked or keyed.</summary>
     private void Speed_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
-        if (_updating) return;
+        if (_updating || _fan is not { } fan) return;
         _speedEditUntil = DateTime.UtcNow.AddSeconds(2);
-        if (_speedTimer is null)
+        var speed = (int)e.NewValue;
+        _speed.Set(() =>
         {
-            _speedTimer = DispatcherQueue.CreateTimer();
-            _speedTimer.Interval = TimeSpan.FromMilliseconds(400);
-            _speedTimer.IsRepeating = false;
-            _speedTimer.Tick += (_, _) => SendSpeed();
-        }
-        _speedTimer.Stop();
-        _speedTimer.Start();
-    }
-
-    private void SendSpeed()
-    {
-        var speed = (int)SpeedSlider.Value;
-        if (_fan is null || (_fan.State.Speed == speed && !_fan.State.IsAuto)) return;
-        Send(f => f.SetSpeedAsync(speed));
+            if (fan.State.Speed != speed || fan.State.IsAuto)
+                _ = fan.SetSpeedAsync(speed);
+        });
     }
 
     private async void Automations_Click(object sender, RoutedEventArgs e)
@@ -201,71 +141,19 @@ public sealed partial class TrayMenuWindow : Window
     private void Open_Click(object sender, RoutedEventArgs e)
     {
         Close();
-        (Application.Current as App)?.ShowWindow();
+        App.MainWindow.BringToFront();
+    }
+
+    private void SignIn_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+        App.ShowDevices();
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
+        _speed.Flush();     // before the connections close
         Close();
-        (Application.Current as App)?.ExitApp();
+        _ = App.Closing.ExitAsync();
     }
-
-    // ------------------------------------------------------------ chrome (as InputMapper)
-
-    private void SetUpBackdrop()
-    {
-        if (!DesktopAcrylicController.IsSupported()) return;
-        try
-        {
-            _backdropConfig = new SystemBackdropConfiguration { IsInputActive = true, Theme = SystemBackdropTheme.Default };
-            _acrylic = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Base };
-            _acrylic.SetSystemBackdropConfiguration(_backdropConfig);
-            _acrylic.AddSystemBackdropTarget(this.As<ICompositionSupportsSystemBackdrop>());
-        }
-        catch
-        {
-            _acrylic = null;
-        }
-    }
-
-    /// <summary>A borderless presenter still draws a thin frame unless its styles are removed.</summary>
-    private void StripWindowFrame()
-    {
-        long style = GetWindowLongPtr(_hwnd, -16).ToInt64();
-        style &= ~(0x00C00000L | 0x00040000L | 0x00800000L | 0x00400000L | 0x00080000L);
-        SetWindowLongPtr(_hwnd, -16, (IntPtr)style);
-
-        long ex = GetWindowLongPtr(_hwnd, -20).ToInt64();
-        ex &= ~(0x00000100L | 0x00000200L | 0x00020000L);
-        ex |= 0x00000080L;      // tool window: no taskbar button
-        SetWindowLongPtr(_hwnd, -20, (IntPtr)ex);
-
-        SetWindowPos(_hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);
-    }
-
-    private void RoundCorners()
-    {
-        int round = 2;
-        DwmSetWindowAttribute(_hwnd, 33, ref round, sizeof(int));
-    }
-
-    private static RectInt32 WorkArea(int x, int y)
-    {
-        try
-        {
-            var area = DisplayArea.GetFromPoint(new PointInt32(x, y), DisplayAreaFallback.Nearest);
-            if (area is not null) return area.WorkArea;
-        }
-        catch
-        {
-        }
-        return DisplayArea.Primary.WorkArea;
-    }
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
-    [DllImport("user32.dll")] private static extern int GetDpiForWindow(IntPtr hwnd);
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 }

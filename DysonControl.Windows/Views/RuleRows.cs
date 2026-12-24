@@ -61,12 +61,12 @@ public static class RuleRows
 
     public static string Glyph(PcEvent e) => e switch
     {
-        PcEvent.Startup => "",
-        PcEvent.Shutdown => "",
-        PcEvent.Sleep => "",
-        PcEvent.Wake => "",
-        PcEvent.Lock => "",
-        PcEvent.Unlock => "",
-        _ => "",
+        PcEvent.Startup => "\uE7E8",
+        PcEvent.Shutdown => "\uE7E8",
+        PcEvent.Sleep => "\uE708",
+        PcEvent.Wake => "\uE706",
+        PcEvent.Lock => "\uE72E",
+        PcEvent.Unlock => "\uE785",
+        _ => "\uE945",
     };
 }

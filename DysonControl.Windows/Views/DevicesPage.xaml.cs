@@ -86,14 +86,14 @@ public sealed partial class DevicesPage : Page
             statusLine.Children.Add(status);
             info.Children.Add(statusLine);
 
-            var edit = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(10, 8, 10, 8) };
-            ToolTipService.SetToolTip(edit, "Rename or set the address");
-            AutomationProperties.SetName(edit, $"Edit {device.Name}");
+            var edit = new Button { Content = new FontIcon { Glyph = "\uE70F", FontSize = 14 }, Padding = new Thickness(10, 8, 10, 8) };
+            ToolTipService.SetToolTip(edit, Loc.Get("Devices_EditTip"));
+            AutomationProperties.SetName(edit, Loc.GetFormat("Devices_Edit", device.Name));
             edit.Click += (_, _) => _ = EditAsync(device);
 
-            var remove = new Button { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(10, 8, 10, 8) };
-            ToolTipService.SetToolTip(remove, "Remove");
-            AutomationProperties.SetName(remove, $"Remove {device.Name}");
+            var remove = new Button { Content = new FontIcon { Glyph = "\uE74D", FontSize = 14 }, Padding = new Thickness(10, 8, 10, 8) };
+            ToolTipService.SetToolTip(remove, Loc.Get("Common_Remove"));
+            AutomationProperties.SetName(remove, Loc.GetFormat("Devices_Remove", device.Name));
             remove.Click += (_, _) => _ = RemoveAsync(device);
 
             var grid = new Grid { ColumnSpacing = 12 };
@@ -117,40 +117,41 @@ public sealed partial class DevicesPage : Page
     {
         text.Text = c.Status switch
         {
-            ConnectionStatus.Connected => c.IsCloud ? "Connected · via Dyson cloud" : $"Connected · {c.Device.Host}",
-            ConnectionStatus.Searching => "Searching the network…",
-            ConnectionStatus.Connecting => c.StatusDetail ?? "Connecting…",
-            ConnectionStatus.AuthFailed => "Credentials refused. Sign in again below.",
-            ConnectionStatus.NoCredentials => "No password saved. Add it again.",
-            ConnectionStatus.Unreachable => $"Offline · {c.StatusDetail}",
-            _ => "Disconnected",
+            ConnectionStatus.Connected => c.IsCloud ? Loc.Get("Devices_ConnectedCloud") : Loc.GetFormat("Devices_ConnectedHost", c.Device.Host),
+            ConnectionStatus.NotResponding => Loc.Get("Common_NotResponding"),
+            ConnectionStatus.Searching => Loc.Get("Devices_Searching"),
+            ConnectionStatus.Connecting => c.StatusDetail ?? Loc.Get("Devices_Connecting"),
+            ConnectionStatus.AuthFailed => Loc.Get("Devices_AuthFailed"),
+            ConnectionStatus.NoCredentials => Loc.Get("Devices_NoCredentials"),
+            ConnectionStatus.Unreachable => Loc.GetFormat("Devices_Offline", c.StatusDetail ?? ""),
+            _ => Loc.Get("Devices_Disconnected"),
         };
-        dot.Fill = (Brush)Application.Current.Resources[c.Status switch
+        dot.Fill = Ui.Brush(c.Status switch
         {
             ConnectionStatus.Connected => "SystemFillColorSuccessBrush",
-            ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials or ConnectionStatus.Unreachable => "SystemFillColorCriticalBrush",
+            ConnectionStatus.AuthFailed or ConnectionStatus.NoCredentials or ConnectionStatus.Unreachable or ConnectionStatus.NotResponding => "SystemFillColorCriticalBrush",
             _ => "SystemFillColorCautionBrush",
-        }];
+        });
     }
 
     private async Task EditAsync(SavedDevice device)
     {
-        var name = new TextBox { Header = "Name", Text = device.Name };
-        var host = new TextBox { Header = "IP address", Text = device.Host, PlaceholderText = "Empty to find it automatically" };
+        var name = new TextBox { Header = Loc.Get("Devices_Name"), Text = device.Name };
+        var host = new TextBox { Header = Loc.Get("Devices_IpAddress"), Text = device.Host, PlaceholderText = Loc.Get("Devices_IpPlaceholder") };
         var panel = new StackPanel { Spacing = 12, MinWidth = 320 };
         panel.Children.Add(name);
         panel.Children.Add(host);
 
         var dialog = new ContentDialog
         {
-            Title = "Edit device",
+            Title = Loc.Get("Devices_EditTitle"),
             Content = panel,
-            PrimaryButtonText = "Save",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = Loc.Get("Common_Save"),
+            CloseButtonText = Loc.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         var newHost = host.Text.Trim();
@@ -158,6 +159,8 @@ public sealed partial class DevicesPage : Page
             return;
 
         device.Name = string.IsNullOrWhiteSpace(name.Text) ? device.Name : name.Text.Trim();
+        if (device.Host != newHost)
+            device.ForgetLocalRefusals();
         device.Host = newHost;
         await DeviceManager.Instance.RestartAsync(device.Serial);
     }
@@ -166,14 +169,14 @@ public sealed partial class DevicesPage : Page
     {
         var dialog = new ContentDialog
         {
-            Title = $"Remove {device.Name}?",
-            Content = "Its saved password is deleted too. You can add it again from your account at any time.",
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
+            Title = Loc.GetFormat("Devices_RemoveTitle", device.Name),
+            Content = Loc.Get("Devices_RemoveText"),
+            PrimaryButtonText = Loc.Get("Common_Remove"),
+            CloseButtonText = Loc.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
             await DeviceManager.Instance.RemoveAsync(device.Serial);
     }
 
@@ -185,12 +188,12 @@ public sealed partial class DevicesPage : Page
         var country = CountryBox.Text.Trim().ToUpperInvariant();
         if (!email.Contains('@'))
         {
-            ShowCloud(InfoBarSeverity.Warning, "Enter the email of your Dyson account.");
+            ShowCloud(InfoBarSeverity.Warning, Loc.Get("Devices_NeedEmail"));
             return;
         }
         if (country.Length != 2)
         {
-            ShowCloud(InfoBarSeverity.Warning, "Enter the two-letter country of your account, for example ES or US.");
+            ShowCloud(InfoBarSeverity.Warning, Loc.Get("Devices_NeedCountry"));
             return;
         }
 
@@ -201,12 +204,12 @@ public sealed partial class DevicesPage : Page
 
         _cloud?.Dispose();
         _cloud = new DysonCloudClient(country);
-        await RunCloudAsync("Asking Dyson for a code…", async ct =>
+        await RunCloudAsync(Loc.Get("Devices_AskingCode"), async ct =>
         {
             await _cloud.RequestCodeAsync(email, ct);
             VerifyPanel.Visibility = Visibility.Visible;
-            RequestCodeButton.Content = "Send a new code";
-            ShowCloud(InfoBarSeverity.Informational, $"Dyson sent a code to {email}. Enter it with your password.");
+            RequestCodeButton.Content = Loc.Get("Devices_SendNewCode");
+            ShowCloud(InfoBarSeverity.Informational, Loc.GetFormat("Devices_CodeSent", email));
             CodeBox.Focus(FocusState.Programmatic);
         });
     }
@@ -216,21 +219,21 @@ public sealed partial class DevicesPage : Page
         if (_cloud is null) return;
         if (PasswordBox.Password.Length == 0 || CodeBox.Text.Trim().Length == 0)
         {
-            ShowCloud(InfoBarSeverity.Warning, "Enter both the password and the code from the email.");
+            ShowCloud(InfoBarSeverity.Warning, Loc.Get("Devices_NeedPasswordAndCode"));
             return;
         }
 
-        await RunCloudAsync("Signing in…", async ct =>
+        await RunCloudAsync(Loc.Get("Devices_SigningIn"), async ct =>
         {
             await _cloud.VerifyAsync(PasswordBox.Password, CodeBox.Text, ct);
             PasswordBox.Password = "";
             if (_cloud.Token is { } token)
                 CredentialStore.SaveAccountToken(token);
-            CloudBusyText.Text = "Reading your devices…";
+            CloudBusyText.Text = Loc.Get("Devices_Reading");
             var devices = await _cloud.GetDevicesAsync(ct);
             if (devices.Count == 0)
             {
-                ShowCloud(InfoBarSeverity.Warning, "Signed in, but the account has no supported fans or purifiers.");
+                ShowCloud(InfoBarSeverity.Warning, Loc.Get("Devices_NoSupported"));
                 return;
             }
 
@@ -248,9 +251,9 @@ public sealed partial class DevicesPage : Page
 
             VerifyPanel.Visibility = Visibility.Collapsed;
             CodeBox.Text = "";
-            RequestCodeButton.Content = "Email me a code";
+            RequestCodeButton.Content = Loc.Get("Devices_EmailMeCode");
             ShowCloud(InfoBarSeverity.Success,
-                $"Added {string.Join(", ", devices.Select(d => d.Name))}. The app is now looking for {(devices.Count == 1 ? "it" : "them")} on your network.");
+                Loc.GetFormat(devices.Count == 1 ? "Devices_AddedOne" : "Devices_AddedMany", string.Join(", ", devices.Select(d => d.Name))));
         });
     }
 
@@ -271,11 +274,11 @@ public sealed partial class DevicesPage : Page
         }
         catch (HttpRequestException ex)
         {
-            ShowCloud(InfoBarSeverity.Error, $"Could not reach Dyson: {ex.Message}");
+            ShowCloud(InfoBarSeverity.Error, Loc.GetFormat("Devices_CouldNotReach", ex.Message));
         }
         catch (OperationCanceledException)
         {
-            ShowCloud(InfoBarSeverity.Error, "Dyson took too long to answer. Try again.");
+            ShowCloud(InfoBarSeverity.Error, Loc.Get("Devices_TooSlow"));
         }
         catch (Exception ex)
         {
@@ -314,22 +317,22 @@ public sealed partial class DevicesPage : Page
         var host = HostBox.Text.Trim();
         if (serial.Length < 8)
         {
-            ShowManual(InfoBarSeverity.Warning, "Enter the serial number, for example AB1-EU-HJA1234A.");
+            ShowManual(InfoBarSeverity.Warning, Loc.Get("Devices_NeedSerial"));
             return;
         }
         if (ProductCombo.SelectedItem is not DysonProduct product)
         {
-            ShowManual(InfoBarSeverity.Warning, "Pick the model.");
+            ShowManual(InfoBarSeverity.Warning, Loc.Get("Devices_NeedModel"));
             return;
         }
         if (SecretBox.Password.Length == 0)
         {
-            ShowManual(InfoBarSeverity.Warning, "Enter the password.");
+            ShowManual(InfoBarSeverity.Warning, Loc.Get("Devices_NeedPassword"));
             return;
         }
         if (host.Length > 0 && !IPAddress.TryParse(host, out _))
         {
-            ShowManual(InfoBarSeverity.Warning, "The IP address is not valid. Leave it empty to find the device automatically.");
+            ShowManual(InfoBarSeverity.Warning, Loc.Get("Devices_BadIp"));
             return;
         }
 
@@ -346,7 +349,7 @@ public sealed partial class DevicesPage : Page
         }, password);
 
         SecretBox.Password = "";
-        ShowManual(InfoBarSeverity.Success, "Added. Its status appears in the list above.");
+        ShowManual(InfoBarSeverity.Success, Loc.Get("Devices_AddedManual"));
     }
 
     private void ShowManual(InfoBarSeverity severity, string message)

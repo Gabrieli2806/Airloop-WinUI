@@ -129,9 +129,9 @@ public static class AppIcons
     {
         var fallback = new FontIcon
         {
-            Glyph = "",
+            Glyph = "\uE7AC",
             FontSize = size * 0.7,
-            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Foreground = Ui.Brush("TextFillColorSecondaryBrush"),
         };
         var picture = new Image { Width = size, Height = size };
         var mark = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };

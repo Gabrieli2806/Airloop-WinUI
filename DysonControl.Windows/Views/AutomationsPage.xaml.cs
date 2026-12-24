@@ -34,9 +34,9 @@ public sealed partial class AutomationsPage : Page
     private void OnApplied(string _) => UiThread.Post(ShowActivity);
 
     private void ShowActivity() =>
-        ActivityText.Text = Auto.Paused ? "Paused: nothing below runs until you turn this back on"
-            : AutomationService.Instance.LastActivity is { } last ? $"Last: {last}"
-            : "On. Nothing has run yet";
+        ActivityText.Text = Auto.Paused ? Loc.Get("Automations_Paused")
+            : AutomationService.Instance.LastActivity is { } last ? Loc.GetFormat("Automations_Last", last)
+            : Loc.Get("Automations_NothingYet");
 
     private async void Enabled_Toggled(object sender, RoutedEventArgs e)
     {
@@ -69,21 +69,21 @@ public sealed partial class AutomationsPage : Page
             {
                 title.Children.Add(new Border
                 {
-                    Background = RuleRows.Res<Brush>("AccentFillColorDefaultBrush"),
+                    Background = Ui.Brush("AccentFillColorDefaultBrush"),
                     CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(8, 1, 8, 1),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = "Running", FontSize = 12, Foreground = RuleRows.Res<Brush>("TextOnAccentFillColorPrimaryBrush") },
+                    Child = new TextBlock { Text = Loc.Get("Automations_Running"), FontSize = 12, Foreground = Ui.Brush("TextOnAccentFillColorPrimaryBrush") },
                 });
             }
 
             var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             info.Children.Add(title);
-            info.Children.Add(RuleRows.Caption($"Opens: {rule.OnStart.Describe()}"));
-            info.Children.Add(RuleRows.Caption($"Closes: {RuleRows.CloseText(rule.OnClose)} · {RuleRows.DeviceText(rule.DeviceSerial)} · {rule.Process}.exe"));
+            info.Children.Add(RuleRows.Caption(Loc.GetFormat("Automations_Opens", rule.OnStart.Describe())));
+            info.Children.Add(RuleRows.Caption(Loc.GetFormat("Automations_Closes", RuleRows.CloseText(rule.OnClose), RuleRows.DeviceText(rule.DeviceSerial), rule.Process)));
 
             var toggle = new ToggleSwitch { IsOn = rule.Enabled, OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(toggle, $"{rule.DisplayName} rule on");
+            AutomationProperties.SetName(toggle, Loc.GetFormat("Automations_RuleOn", rule.DisplayName));
             toggle.Toggled += async (_, _) =>
             {
                 rule.Enabled = toggle.IsOn;
@@ -91,9 +91,9 @@ public sealed partial class AutomationsPage : Page
                 await AutomationService.Instance.RulesChangedAsync();
             };
 
-            var edit = RuleRows.IconButton("", $"Edit {rule.DisplayName}");
+            var edit = RuleRows.IconButton("\uE70F", Loc.GetFormat("Automations_Edit", rule.DisplayName));
             edit.Click += (_, _) => _ = EditRuleAsync(rule, isNew: false);
-            var remove = RuleRows.IconButton("", $"Remove {rule.DisplayName}");
+            var remove = RuleRows.IconButton("\uE74D", Loc.GetFormat("Automations_Remove", rule.DisplayName));
             remove.Click += async (_, _) =>
             {
                 Auto.AppRules.Remove(rule);
@@ -115,11 +115,11 @@ public sealed partial class AutomationsPage : Page
 
         if (running.Count == 0)
         {
-            AddAppFlyout.Items.Add(new MenuFlyoutItem { Text = "No other apps are open", IsEnabled = false });
+            AddAppFlyout.Items.Add(new MenuFlyoutItem { Text = Loc.Get("Automations_NoOtherApps"), IsEnabled = false });
         }
         else
         {
-            AddAppFlyout.Items.Add(new MenuFlyoutItem { Text = "Open now", IsEnabled = false });
+            AddAppFlyout.Items.Add(new MenuFlyoutItem { Text = Loc.Get("Automations_OpenNow"), IsEnabled = false });
             foreach (var app in running.Take(25))
             {
                 var item = new MenuFlyoutItem { Text = app.DisplayName };
@@ -131,7 +131,7 @@ public sealed partial class AutomationsPage : Page
         }
 
         AddAppFlyout.Items.Add(new MenuFlyoutSeparator());
-        var browse = new MenuFlyoutItem { Text = "Browse for an app…", Icon = new FontIcon { Glyph = "" } };
+        var browse = new MenuFlyoutItem { Text = Loc.Get("Automations_Browse"), Icon = new FontIcon { Glyph = "\uE8E5" } };
         browse.Click += async (_, _) => await BrowseAsync();
         AddAppFlyout.Items.Add(browse);
     }
@@ -172,15 +172,15 @@ public sealed partial class AutomationsPage : Page
 
         var device = FanActionEditor.DevicePicker(rule.DeviceSerial);
         var opens = new FanActionEditor(rule.OnStart);
-        var closes = new ComboBox { Header = "When it closes", HorizontalAlignment = HorizontalAlignment.Stretch };
-        closes.Items.Add("Put the fan back how it was");
-        closes.Items.Add("Turn the fan off");
-        closes.Items.Add("Leave the fan as it is");
+        var closes = new ComboBox { Header = Loc.Get("Automations_WhenItCloses"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        closes.Items.Add(Loc.Get("Automations_CloseRestore"));
+        closes.Items.Add(Loc.Get("Automations_CloseTurnOff"));
+        closes.Items.Add(Loc.Get("Automations_CloseLeave"));
         closes.SelectedIndex = (int)rule.OnClose;
 
         var body = new StackPanel { Spacing = 14, MinWidth = 420 };
         body.Children.Add(device);
-        body.Children.Add(new TextBlock { Text = "When it opens", Style = RuleRows.Res<Style>("BodyStrongTextBlockStyle") });
+        body.Children.Add(new TextBlock { Text = Loc.Get("Automations_WhenItOpens"), Style = RuleRows.Res<Style>("BodyStrongTextBlockStyle") });
         body.Children.Add(opens.View);
         body.Children.Add(closes);
 
@@ -188,12 +188,12 @@ public sealed partial class AutomationsPage : Page
         {
             Title = header,
             Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = isNew ? "Add" : "Save",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = isNew ? Loc.Get("Common_Add") : Loc.Get("Common_Save"),
+            CloseButtonText = Loc.Get("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         rule.DeviceSerial = FanActionEditor.SerialOf(device);

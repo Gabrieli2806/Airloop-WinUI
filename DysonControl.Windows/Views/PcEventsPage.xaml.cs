@@ -60,7 +60,7 @@ public sealed partial class PcEventsPage : Page
                 SettingsService.Instance.Save();
             };
 
-            var edit = RuleRows.IconButton("", Loc.GetFormat("PcEvents_ChangeWhat", AutomationService.Label(e).ToLowerInvariant()));
+            var edit = RuleRows.IconButton("\uE70F", Loc.GetFormat("PcEvents_ChangeWhat", AutomationService.Label(e).ToLowerInvariant()));
             edit.Click += (_, _) => _ = EditPcEventAsync(rule);
 
             RuleRows.Row(PcEventList, new FontIcon { Glyph = RuleRows.Glyph(e), FontSize = 20, VerticalAlignment = VerticalAlignment.Center }, info, toggle, edit, null);

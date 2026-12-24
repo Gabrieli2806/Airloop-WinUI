@@ -6,8 +6,8 @@ user-facing overview. Shared design rules for all of the owner's apps live in
 
 ## What it is
 
-A WinUI 3 desktop app (`DysonControl.Windows`, .NET 10, Windows App SDK 1.8,
-x64 only, packaged as MSIX) that controls Dyson fans and purifiers from the PC,
+A WinUI 3 desktop app (`DysonControl.Windows`, .NET 11, x64 only,
+packaged as MSIX, built on the shared library `G2806.Common`) that controls Dyson fans and purifiers from the PC,
 without the phone app. The look copies InputMapper (`../InputController-WinUI`):
 Mica, NavigationView, 8 px cards, page titles with an accent tile, and the same
 WinUI tray menu window and About card.
@@ -17,9 +17,12 @@ tabs), **Automations** (rules per app), **PC events** (startup, shutdown,
 sleep, wake, lock, unlock), **Devices** (sign-in and manual add), **Settings**.
 
 **Naming.** The visible name is **Airloop** ("Airloop for Dyson"). The package
-identity (`G2806.DysonControl`), project and folder names, the settings folder
-and the credential-locker entries keep the old name on purpose: changing the
-identity installs a different app and loses the saved credentials. Do not put
+identity is `44733G2806.Airloop` (it replaced `G2806.DysonControl` on 2026-11-26).
+Do not change it again: another identity installs a different app and loses the
+settings and the saved credentials. The project and folder names, the settings folder
+(`DysonControl`), the credential-locker entries (`DysonControl.Device`,
+`DysonControl.Account`) and the startup task (`DysonControlStartup`) keep the old
+name on purpose. Do not put
 "Dyson" in the product name; use it only to describe compatibility, and keep the
 "not affiliated" note in Settings → About.
 
@@ -31,9 +34,14 @@ identity installs a different app and loses the saved credentials. Do not put
   Automations, PC events and the tray menu were confirmed working by the owner.
 - Not verified: other models; whether "left/right" in the oscillation direction
   matches the real fan.
-- Not done: MCP server (it would take the next free port of the MCP table in `../CLAUDE.md`), Spanish
-  strings (the UI is English only, written directly in XAML/code, without
-  `Loc`/`.resw`), a license file.
+- Migrated to `G2806.Common` and .NET 11: window, single instance, theme, tray, settings
+  file, log and About come from the library. The texts are in
+  `Strings/<language>/Resources.resw`, in English and Spanish, through `x:Uid` and `Loc`.
+  Test a translation with `--lang es` or `AIRLOOP_LANG=es`.
+- Not tested by hand since the migration: the shutdown, sleep and lock rules, start with
+  Windows, and the tray menu.
+- Not done: MCP server (it would take the next free port of the MCP table in `../CLAUDE.md`),
+  a license file.
 
 ## Rule: install after every change
 
@@ -41,9 +49,11 @@ identity installs a different app and loses the saved credentials. Do not put
 powershell -ExecutionPolicy Bypass -File install-dev.ps1
 ```
 
-It bumps the third version number (csproj and `Package.appxmanifest`), builds a
-signed Release MSIX with a local test certificate (one UAC prompt the first
-time), closes the running app, installs and launches it. A change is not done
+The script is a short wrapper around `Install-Dev.ps1` of the `G2806.Common` package. It
+builds a signed Release MSIX with a certificate from the user's store, closes the running
+app, installs and launches it (`-NoLaunch` leaves it closed). It edits no file: the
+installed version is `<AppVersion>` plus a development counter (`x.y.z.N`), and
+`Version` in `Package.appxmanifest` stays at `1.0.0.0`. A change is not done
 until this succeeded; report the installed version. Docs-only changes do not
 need it.
 
@@ -53,6 +63,8 @@ need it.
 | --- | --- |
 | Build, install, launch | `powershell -ExecutionPolicy Bypass -File install-dev.ps1` |
 | Fast compile check | `dotnet build DysonControl.Windows/DysonControl.Windows.csproj -c Debug -p:Platform=x64 -r win-x64 -p:GenerateAppxPackageOnBuild=false` |
+| Page screenshots, off screen | `DysonControl.Windows.exe --ui-shot <folder> [--lang es]` (connects to no fan and runs no rule, so Control and Devices show no device) |
+| Check the texts | `python ../tools/check-loc.py DysonControl-WinUI` |
 | Regenerate icons | `npm install`, then `node generate_icons.js` (source: `Assets/dysoncontrol.svg`) |
 
 Always build the project, never a solution, and pass both `Platform` and the
@@ -63,10 +75,11 @@ runtime identifier.
 ```
 DysonControl.Windows/
   Services/          DysonCloudClient, DysonConnection, DeviceManager,
-                     AutomationService, DysonDiscovery, SettingsService, ThemeService
+                     AutomationService, DysonDiscovery, DysonCredentials,
+                     SettingsService (over JsonSettingsStore)
   Services/Mqtt/     MiniMqttClient (MQTT 3.1.1/3.1), WebSocketByteStream
   Models/            DysonProduct (catalog + capabilities), DeviceState, SavedDevice, Automation
-  Helpers/           Tray (icon + window hook), AppIcons (as GCapture), UiThread
+  Helpers/           PcEventsHook (shutdown, sleep, lock), AppIcons (as GCapture)
   Views/             one page per nav item, TrayMenuWindow, FanActionEditor, RuleRows
 docs/                screenshots used by README.md
 ```
@@ -109,7 +122,7 @@ docs/                screenshots used by README.md
   the state before the first rule is saved, the newest running rule wins, and
   when the last one ends the fan is restored, turned off or left as is.
   Editing a rule releases and re-applies the running ones.
-- PC events come from the main window's hook in `Helpers/Tray.cs`:
+- PC events come from the main window's hook in `Helpers/PcEventsHook.cs`:
   `WM_QUERYENDSESSION`/`WM_ENDSESSION` (+ `ShutdownBlockReasonCreate`),
   `WM_POWERBROADCAST` (+ `RegisterSuspendResumeNotification`, for modern
   standby), `WM_WTSSESSION_CHANGE`. Shutdown, sleep and lock wait a few seconds
@@ -133,7 +146,8 @@ docs/                screenshots used by README.md
 - Secrets never go in `settings.json` (`%LOCALAPPDATA%\DysonControl`, written
   atomically; an unreadable file is moved to `.corrupt`). Errors swallowed to
   keep the window up are written to `app.log` next to it.
-- Packages: only the Windows App SDK and `System.Drawing.Common` (app icons).
+- Packages: only `G2806.Common` (it brings the Windows App SDK), the Windows SDK build
+  tools and `System.Drawing.Common` (app icons).
   MQTT, mDNS and the WebSocket stream are in-house to keep the package small.
 - Do not drive the installed app with synthetic clicks: it controls the owner's
   real fan. Navigating between pages is fine.

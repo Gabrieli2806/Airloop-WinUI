@@ -7,12 +7,12 @@ namespace DysonControl.Windows.Views;
 /// </summary>
 public sealed class FanActionEditor
 {
-    private readonly ComboBox _power = Combo("Power", "Leave as is", "Turn on", "Turn off");
-    private readonly ComboBox _speed = Combo("Speed", ["Leave as is", "Auto", .. Enumerable.Range(1, 10).Select(i => i.ToString())]);
-    private readonly ComboBox _oscillation = Combo("Oscillation", "Leave as is", "On", "Off");
-    private readonly ComboBox _angle = Combo("Sweep", "Keep", "45°", "90°", "180°", "350°");
-    private readonly ComboBox _night = Combo("Night mode", "Leave as is", "On", "Off");
-    private readonly ComboBox _front = Combo("Airflow", "Leave as is", "Front", "Back (no breeze)");
+    private readonly ComboBox _power = Combo(Loc.Get("Action_Power"), Loc.Get("Action_LeaveAsIs"), Loc.Get("Action_TurnOn"), Loc.Get("Action_TurnOff"));
+    private readonly ComboBox _speed = Combo(Loc.Get("Action_Speed"), [Loc.Get("Action_LeaveAsIs"), Loc.Get("Action_Auto"), .. Enumerable.Range(1, 10).Select(i => i.ToString())]);
+    private readonly ComboBox _oscillation = Combo(Loc.Get("Action_Oscillation"), Loc.Get("Action_LeaveAsIs"), Loc.Get("Common_On"), Loc.Get("Common_Off"));
+    private readonly ComboBox _angle = Combo(Loc.Get("Action_Sweep"), Loc.Get("Action_Keep"), "45°", "90°", "180°", "350°");
+    private readonly ComboBox _night = Combo(Loc.Get("Action_NightMode"), Loc.Get("Action_LeaveAsIs"), Loc.Get("Common_On"), Loc.Get("Common_Off"));
+    private readonly ComboBox _front = Combo(Loc.Get("Action_Airflow"), Loc.Get("Action_LeaveAsIs"), Loc.Get("Action_Front"), Loc.Get("Action_Back"));
     private static readonly int[] Angles = [45, 90, 180, 350];
 
     public FrameworkElement View { get; }
@@ -86,8 +86,8 @@ public sealed class FanActionEditor
     /// <summary>A device picker with "All devices" first; null means all.</summary>
     public static ComboBox DevicePicker(string? selectedSerial)
     {
-        var combo = new ComboBox { Header = "Device", HorizontalAlignment = HorizontalAlignment.Stretch };
-        combo.Items.Add(new ComboBoxItem { Content = "All devices", Tag = null });
+        var combo = new ComboBox { Header = Loc.Get("Action_Device"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        combo.Items.Add(new ComboBoxItem { Content = Loc.Get("Action_AllDevices"), Tag = null });
         foreach (var device in SettingsService.Instance.Settings.Devices)
             combo.Items.Add(new ComboBoxItem { Content = device.Name, Tag = device.Serial });
         combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == selectedSerial) ?? combo.Items[0];

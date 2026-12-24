@@ -1,81 +1,51 @@
-using Windows.ApplicationModel;
+using Microsoft.UI.Xaml.Automation;
 
 namespace DysonControl.Windows.Views;
 
 public sealed partial class SettingsPage : Page
 {
-    private bool _loading = true;
+    /// <summary>The id of the startup task in Package.appxmanifest.</summary>
+    private const string StartupTaskId = "DysonControlStartup";
 
     public SettingsPage()
     {
         InitializeComponent();
         var settings = SettingsService.Instance.Settings;
-        Select(ThemeCombo, settings.ThemeMode);
-        Select(BackdropCombo, settings.BackdropType);
-        TrayToggle.IsOn = settings.MinimizeToTray;
-        StartupToggle.IsOn = settings.StartWithWindows;
 
-        try
+        Appearance.Changed += (theme, backdrop) =>
         {
-            var v = Package.Current.Id.Version;
-            VersionText.Text = $"Version {v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
-        }
-        catch
-        {
-        }
-
-        Loaded += async (_, _) =>
-        {
-            // Windows may have turned the startup task off from Task Manager.
-            try
-            {
-                var task = await StartupTask.GetAsync("DysonControlStartup");
-                StartupToggle.IsOn = task.State is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
-            }
-            catch
-            {
-            }
-            _loading = false;
+            settings.ThemeMode = theme.ToString();
+            settings.BackdropType = backdrop.ToString();
+            SettingsService.Instance.Save();
         };
-    }
 
-    private static void Select(ComboBox combo, string tag) =>
-        combo.SelectedItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == tag) ?? combo.Items[0];
+        TrayToggle.IsOn = settings.MinimizeToTray;
 
-    private void Theme_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ThemeCombo.SelectedItem is not ComboBoxItem { Tag: string tag }) return;
-        SettingsService.Instance.Settings.ThemeMode = tag;
-        SettingsService.Instance.Save();
-        ThemeService.Instance.ApplyTheme(tag);
-    }
+        // The cards are XAML, so the library does not name their toggles for screen readers.
+        AutomationProperties.SetName(StartupToggle, Loc.Get("Settings_StartWithWindows.Text"));
+        AutomationProperties.SetName(TrayToggle, Loc.Get("Settings_KeepRunningWhenClosed.Text"));
 
-    private void Backdrop_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (BackdropCombo.SelectedItem is not ComboBoxItem { Tag: string tag }) return;
-        SettingsService.Instance.Settings.BackdropType = tag;
-        SettingsService.Instance.Save();
-        ThemeService.Instance.ApplyBackdrop(tag);
+        // The real state lives in Windows (the user can turn the task off in Task Manager), not in settings.json.
+        _ = StartupTaskHelper.BindAsync(StartupToggle, StartupTaskId, text =>
+        {
+            StartupNotice.Message = text ?? "";
+            StartupNotice.IsOpen = text is not null;
+            StartupNotice.Visibility = text is not null ? Visibility.Visible : Visibility.Collapsed;
+        });
+
+        About.Options = new AboutOptions
+        {
+            AppName = "Airloop",
+            Tagline = Loc.Get("Settings_DysonFansAndPurifiers.Text"),
+            Note = Loc.Get("Settings_AirloopIsNotAffiliated.Text"),
+        };
     }
 
     private void Tray_Toggled(object sender, RoutedEventArgs e)
     {
+        // Setting IsOn from the saved value raises Toggled too; only a real change is saved.
+        if (SettingsService.Instance.Settings.MinimizeToTray == TrayToggle.IsOn) return;
         SettingsService.Instance.Settings.MinimizeToTray = TrayToggle.IsOn;
         SettingsService.Instance.Save();
-    }
-
-    private async void Startup_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_loading) return;
-        var wanted = StartupToggle.IsOn;
-        var ok = await ThemeService.Instance.SetStartWithWindowsAsync(wanted);
-        SettingsService.Instance.Settings.StartWithWindows = ok ? wanted : !wanted;
-        SettingsService.Instance.Save();
-        if (!ok)
-        {
-            _loading = true;
-            StartupToggle.IsOn = !wanted;
-            _loading = false;
-        }
     }
 }

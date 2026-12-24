@@ -286,6 +286,15 @@
   <data name="Activity_ClosedRestored" xml:space="preserve"><value>{0} closed: restored {1}</value></data>
   <data name="Activity_ClosedTurnedOff" xml:space="preserve"><value>{0} closed: turned off {1}</value></data>
   <data name="Activity_PcEvent" xml:space="preserve"><value>{0}: {1} on {2}</value></data>
+  <data name="Activity_NotConfirmed" xml:space="preserve"><value>{0}: {1} did not confirm the change</value></data>
+  <data name="Common_NotResponding" xml:space="preserve"><value>Not responding</value></data>
+  <data name="Control_NotRespondingTitle" xml:space="preserve"><value>The fan is not responding</value></data>
+  <data name="Control_NotRespondingHint" xml:space="preserve"><value>Check that it is plugged in and has Wi-Fi.</value></data>
+  <data name="Control_NotRespondingSince" xml:space="preserve"><value>Last heard from: {0:g}. Check that it is plugged in and has Wi-Fi.</value></data>
+  <data name="Air_NotCurrent" xml:space="preserve"><value>No current readings</value></data>
+  <data name="TrayMenu_SignIn.Text" xml:space="preserve"><value>Sign in to Dyson again</value></data>
+  <data name="SignIn_Title" xml:space="preserve"><value>Sign in to Dyson again</value></data>
+  <data name="SignIn_Text" xml:space="preserve"><value>Airloop cannot reach your fan until you do, so your rules do nothing. Open Airloop and go to Devices.</value></data>
   <data name="Tray_MenuTitle" xml:space="preserve"><value>Airloop menu</value></data>
   <data name="Tray_Resume" xml:space="preserve"><value>Resume automations</value></data>
   <data name="Tray_Pause" xml:space="preserve"><value>Pause automations</value></data>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+﻿<?xml version="1.0" encoding="UTF-8" ?>
 <Window x:Class="DysonControl.Windows.Views.TrayMenuWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -12,10 +12,9 @@
             <!-- The selected fan: name, connection, air -->
             <StackPanel x:Name="DevicePanel" Spacing="2" Margin="6,4,6,6">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBlock x:Name="DeviceName" Text="Airloop" Style="{StaticResource BodyStrongTextBlockStyle}"
+                    <TextBlock x:Uid="TrayMenu_DeviceName" x:Name="DeviceName" Style="{StaticResource BodyStrongTextBlockStyle}"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    <ToggleSwitch x:Name="PowerToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0"
-                                  AutomationProperties.Name="Power" Toggled="Power_Toggled" />
+                    <ToggleSwitch x:Uid="TrayMenu_PowerToggle" x:Name="PowerToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="Power_Toggled" />
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <Border Style="{StaticResource ChipStyle}">
@@ -33,17 +32,17 @@
             <!-- Speed, with auto as its own button so it is one tap -->
             <Grid x:Name="SpeedRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="10,0,6,2">
                 <FontIcon Glyph="&#xEC49;" FontSize="16" VerticalAlignment="Center" />
-                <Slider x:Name="SpeedSlider" Grid.Column="1" Minimum="1" Maximum="10" StepFrequency="1"
-                        SnapsTo="StepValues" VerticalAlignment="Center" AutomationProperties.Name="Fan speed"
+                <Slider x:Uid="TrayMenu_SpeedSlider" x:Name="SpeedSlider" Grid.Column="1" Minimum="1" Maximum="10" StepFrequency="1"
+                        SnapsTo="StepValues" VerticalAlignment="Center"
                         ValueChanged="Speed_ValueChanged" />
-                <ToggleButton x:Name="AutoButton" Grid.Column="2" Content="Auto" MinWidth="56"
-                              Click="Auto_Click" AutomationProperties.Name="Auto mode" />
+                <ToggleButton x:Uid="TrayMenu_AutoButton" x:Name="AutoButton" Grid.Column="2" MinWidth="56"
+                              Click="Auto_Click" />
             </Grid>
 
             <Button x:Name="OscillationItem" Style="{StaticResource TrayMenuItemStyle}" Click="Oscillation_Click">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <FontIcon Glyph="&#xE8AB;" FontSize="16" />
-                    <TextBlock Text="Oscillation" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Uid="TrayMenu_Oscillation" Grid.Column="1" VerticalAlignment="Center" />
                     <TextBlock x:Name="OscillationState" Grid.Column="2" VerticalAlignment="Center"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -53,10 +52,18 @@
             <Button x:Name="NightItem" Style="{StaticResource TrayMenuItemStyle}" Click="Night_Click">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <FontIcon Glyph="&#xE708;" FontSize="16" />
-                    <TextBlock Text="Night mode" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Uid="TrayMenu_NightMode" Grid.Column="1" VerticalAlignment="Center" />
                     <TextBlock x:Name="NightState" Grid.Column="2" VerticalAlignment="Center"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+
+            <!-- Only while a fan waits for a new sign-in to the Dyson account -->
+            <Button x:Name="SignInItem" Style="{StaticResource TrayMenuItemStyle}" Click="SignIn_Click" Visibility="Collapsed">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <FontIcon Glyph="&#xE7BA;" FontSize="16" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock x:Uid="TrayMenu_SignIn" Grid.Column="1" VerticalAlignment="Center" />
                 </Grid>
             </Button>
 
@@ -65,7 +72,7 @@
             <Button x:Name="AutomationsItem" Style="{StaticResource TrayMenuItemStyle}" Click="Automations_Click">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <FontIcon Glyph="&#xE945;" FontSize="16" />
-                    <TextBlock x:Name="AutomationsText" Text="Pause automations" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Uid="TrayMenu_AutomationsText" x:Name="AutomationsText" Grid.Column="1" VerticalAlignment="Center" />
                     <TextBlock x:Name="AutomationsState" Grid.Column="2" VerticalAlignment="Center"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -75,14 +82,14 @@
             <Button Style="{StaticResource TrayMenuItemStyle}" Click="Open_Click">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                     <FontIcon Glyph="&#xE8A7;" FontSize="16" />
-                    <TextBlock Text="Open Airloop" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Uid="TrayMenu_OpenAirloop" Grid.Column="1" VerticalAlignment="Center" />
                 </Grid>
             </Button>
 
             <Button Style="{StaticResource TrayMenuItemStyle}" Click="Exit_Click">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                     <FontIcon Glyph="&#xE7E8;" FontSize="16" />
-                    <TextBlock Text="Close Airloop" Grid.Column="1" VerticalAlignment="Center" />
+                    <TextBlock x:Uid="TrayMenu_CloseAirloop" Grid.Column="1" VerticalAlignment="Center" />
                 </Grid>
             </Button>
         </StackPanel>
